@@ -141,10 +141,29 @@ frontend/src/
 
 ### Transactions
 
+**Le principe : tout ou rien (atomicité).** Une transaction regroupe plusieurs requêtes. Soit elles passent toutes et on valide (`COMMIT`), soit une plante au milieu et on annule tout ce qui a déjà été fait (`ROLLBACK`). La base ne reste jamais à moitié modifiée.
+
+Exemple : créer une commande puis ses lignes. Si l'insertion des lignes plante, la commande déjà insérée est annulée : pas de commande vide en base.
+
+```ts
+const client = await pool.connect();
+try {
+    await client.query("BEGIN");                                  // début : rien n'est encore définitif
+    const order = await Order.createOrder(client, input);         // 1re écriture
+    await OrderLine.createOrderLines(client, order.id, input.lines); // 2e écriture
+    await client.query("COMMIT");                                 // tout est passé : on valide
+    return order;
+} catch (error) {
+    await client.query("ROLLBACK");                               // ça a planté au milieu : on annule tout
+    throw error;
+} finally {
+    client.release();                                             // toujours rendre la connexion au pool
+}
+```
+
 - **Une action utilisateur = un appel API = une transaction** dès qu'elle écrit plusieurs tables ou plusieurs lignes qui doivent rester cohérentes (entité + enfants, changement de statut + log, purge...). Jamais deux appels API enchaînés par le front pour une même action : un échec entre les deux laisse un état partiel
 - Lecture simple ou écriture d'une seule table : `pool.query()` directement, sans transaction
-- Le service ouvre la transaction et passe son `client: PoolClient` en premier paramètre aux méthodes de `backend/data/` :
-  `const client = await pool.connect()` → `BEGIN` → ... → `COMMIT`, `ROLLBACK` dans le `catch` (puis on relance l'erreur), `client.release()` dans le `finally`
+- Le service ouvre la transaction (modèle ci-dessus) et passe son `client: PoolClient` en premier paramètre aux méthodes de `backend/data/`
 - Dans une transaction, **toutes** les requêtes passent par `client`, lectures comprises : `pool.query()` prendrait une autre connexion, qui ne voit pas les écritures en cours et peut attendre un verrou tenu par la transaction elle-même
 - Les effets externes (email, webhook, API tierce) partent **après** le `COMMIT`, jamais pendant la transaction
 
