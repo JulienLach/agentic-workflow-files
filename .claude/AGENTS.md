@@ -163,6 +163,16 @@ try {
 - Le service ouvre la transaction et passe `client: PoolClient` en premier paramètre aux méthodes de `backend/data/`. **Toutes** les requêtes passent par `client`, lectures comprises : `pool.query()` part sur une autre connexion, qui ne voit pas les écritures en cours et peut se bloquer sur un verrou de la transaction
 - Emails, webhooks, API tierces : **après** le `COMMIT`, jamais pendant
 
+### Gestion des erreurs
+
+- Le service lance `createError(status, message)` (lib `http-errors`) : 404 ressource introuvable, 409 conflit métier... La route ne fait que `next(error)`
+- Un seul middleware d'erreur, monté après toutes les routes : il renvoie le message seulement si l'erreur est prévue pour le client (`error.expose`), sinon un 500 générique. Il logge la stack, jamais `error.detail` : Postgres y recopie les valeurs de la ligne (email...)
+
+### Migrations
+
+- Toute modif de schéma met à jour le script SQL de création (base neuve) **et** ajoute une migration dans `backend/updates/`, jouée au démarrage
+- Une migration est rejouable sans risque (`IF NOT EXISTS`...) et compatible avec la version précédente du code : on peut déployer, ou revenir en arrière, sans casser l'app en cours
+
 ### Appels API
 
 - Tous les appels centralisés dans `frontend/src/services/api.ts`
@@ -180,11 +190,11 @@ Règles de base à respecter dans toutes les classes (`backend/data/`, mais auss
 - Le constructeur sert **uniquement** à initialiser l'état de l'objet (assigner les propriétés)
 - Jamais d'appel réseau, de requête SQL, ou de logique métier dans un constructeur
 - Si la création d'un objet nécessite une opération asynchrone (ex: aller chercher des données en DB), utiliser une **méthode statique factory** (ex: `static async fromId(id: number)`) plutôt que de complexifier le constructeur
+- Data model : une factory `static fromRow(row)`, seul endroit qui connaît la correspondance colonne SQL → propriété. Les types de lignes SQL (`DbUserRow`...) vivent dans `backend/interfaces/`, pas dans la classe
 
 ### Encapsulation
 
-- Propriétés `private` par défaut ; ne les rendre `public`/accessibles que si un autre module en a réellement besoin
-- Exposer l'état via des getters plutôt que d'exposer les propriétés internes brutes
+- **Selon le rôle de la classe** : une classe qui ne fait que transporter des données (DTO, data model renvoyé tel quel en JSON) garde des propriétés `public`. Une classe avec un état interne à protéger (compteur, cache, générateur...) met ses propriétés en `private` et les expose par des getters
 - Une classe ne doit pas exposer de détails qui permettent à l'extérieur de la mettre dans un état incohérent
 
 ### Répartition des responsabilités
