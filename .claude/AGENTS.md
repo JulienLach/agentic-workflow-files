@@ -141,7 +141,12 @@ frontend/src/
 
 ### Transactions
 
-- Le service ouvre la transaction et passe son `client` aux méthodes de `backend/data/`
+- **Une action utilisateur = un appel API = une transaction** dès qu'elle écrit plusieurs tables ou plusieurs lignes qui doivent rester cohérentes (entité + enfants, changement de statut + log, purge...). Jamais deux appels API enchaînés par le front pour une même action : un échec entre les deux laisse un état partiel
+- Lecture simple ou écriture d'une seule table : `pool.query()` directement, sans transaction
+- Le service ouvre la transaction et passe son `client: PoolClient` en premier paramètre aux méthodes de `backend/data/` :
+  `const client = await pool.connect()` → `BEGIN` → ... → `COMMIT`, `ROLLBACK` dans le `catch` (puis on relance l'erreur), `client.release()` dans le `finally`
+- Dans une transaction, **toutes** les requêtes passent par `client`, lectures comprises : `pool.query()` prendrait une autre connexion, qui ne voit pas les écritures en cours et peut attendre un verrou tenu par la transaction elle-même
+- Les effets externes (email, webhook, API tierce) partent **après** le `COMMIT`, jamais pendant la transaction
 
 ### Appels API
 
