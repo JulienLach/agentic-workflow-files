@@ -52,7 +52,7 @@ agentic-workflow-files/
 ├── .claude/                         ← backup de ~/.claude/ (scope utilisateur Claude Code)
 │   ├── AGENTS.md                    ← Guidelines de dev communes à tous les projets (stack, conventions, sécurité, git)
 │   ├── CLAUDE.md                    ← Import `@AGENTS.md`
-│   ├── settings.json                ← Permissions MCP (Context7) + plugins activés (Playwright, Superpowers, Claude Pulse, Obsidian skills)
+│   ├── settings.json                ← Permissions MCP (Context7) + plugins activés (Context7, Playwright, Superpowers, Claude Pulse, Obsidian skills)
 │   ├── agents/
 │   │   ├── obsidian-expert.md       ← Agent custom : expertise Obsidian (notes, plugins, templates)
 │   │   └── deep-review.md           ← Agent orchestrateur : revue de code en 3 passes parallèles (sécu/perf/tests)
@@ -188,6 +188,14 @@ Concept détaillé dans [`CONCEPTS-IA.md`](./CONCEPTS-IA.md#mcp-model-context-pr
 ```bash
 claude mcp add --scope user <nom> -- <commande-de-lancement>
 ```
+
+#### Ajouter un MCP distant comme connecteur claude.ai
+
+```bash
+claude mcp add --web <nom> <url>
+```
+
+Le serveur est ajouté à ton compte claude.ai plutôt qu'à la config de Claude Code : il est alors disponible aussi dans l'app web et Desktop. Nécessite une offre payante.
 
 #### Lister / supprimer les MCP
 
@@ -356,7 +364,7 @@ Les guidelines générales (stack, conventions, sécurité, git...) n'ont pas à
 | `/prep`           | Prépare une tâche complexe (doc, remise en question, angles morts) avant le plan       |
 | `/prep-check`     | Vérifie que `/prep` est complet avant d'entrer en mode plan                            |
 | `/roast`          | Revue de code sans complaisance, façon senior - au-delà de la checklist `/stack-review` |
-| `/ai-news`        | Briefing IA quotidien : actus modèles, économie, robotique, régulation                 |
+| `/ai-news`        | Veille IA quotidienne orientée dev : IA locale et inférence, harnais et agents de code, modèles frontier/API, sécurité des outils LLM |
 | `/veille-cve`     | CVE des 72 h filtrées sur ma stack (`stack.txt`) : NVD confirmé par CVE.org, exploitation CISA KEV + ENISA EUVD, tri EPSS, GHSA npm, CERT-FR |
 | `/competitor-benchmark` | Benchmark d'une app concurrente (URL) : inventaire de ses features vs celles du projet |
 | `/learn`          | Cours express de 10 min sur un sujet dev précis, avec sources fiables et exercice      |

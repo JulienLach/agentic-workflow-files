@@ -4,7 +4,7 @@ Un document de référence pour comprendre le vocabulaire, les concepts et les o
 
 Chaque section combine **le concept** et **des outils concrets** qui l'illustrent, pour ancrer la théorie dans des choses que tu utilises déjà (notamment via ce repo).
 
-> **Document vivant.** Le domaine évolue vite (nouveaux modèles, évolutions de MCP, nouveaux patterns, nouveaux outils) - ce fichier peut devenir obsolète en quelques mois. À relire et mettre à jour périodiquement plutôt qu'à considérer comme figé. Dernière vérification de fraîcheur : 21 novembre 2026.
+> **Document vivant.** Le domaine évolue vite (nouveaux modèles, évolutions de MCP, nouveaux patterns, nouveaux outils) - ce fichier peut devenir obsolète en quelques mois. À relire et mettre à jour périodiquement plutôt qu'à considérer comme figé. Dernière vérification de fraîcheur : 8 décembre 2026.
 
 ---
 
@@ -315,7 +315,7 @@ Un cas très courant en dev : rendre une application interrogeable par un agent 
 https://mon-app.exemple.com/api/mcp
 ```
 
-On l'ajoute comme **MCP personnalisé** dans Claude Desktop, ou en CLI avec `claude mcp add --transport http mon-app https://mon-app.exemple.com/api/mcp`. L'authentification passe ensuite par **OAuth 2.1** :
+On l'ajoute comme **MCP personnalisé** dans Claude Desktop, ou en CLI avec `claude mcp add --transport http mon-app https://mon-app.exemple.com/api/mcp`. Avec `--web` à la place de `--transport http`, la même commande l'ajoute comme connecteur claude.ai, disponible aussi dans l'app web et Desktop (offre payante). L'authentification passe ensuite par **OAuth 2.1** :
 
 1. Le client appelle l'endpoint sans token et reçoit une erreur 401, qui lui indique où s'authentifier.
 2. L'utilisateur se connecte à l'application et choisit les droits accordés, par exemple lecture seule.
@@ -449,7 +449,7 @@ Les instructions **persistantes** qui cadrent le comportement du modèle sur tou
 Une discipline de plus en plus centrale avec les agents autonomes : **gérer activement ce qu'on met dans la fenêtre de contexte**, plutôt que d'y déverser tout ce qui est disponible. Concrètement :
 
 - Ne charger que les fichiers pertinents pour la tâche en cours, pas tout le repo.
-- Résumer/compacter l'historique de conversation quand il devient trop long (Claude Code le fait automatiquement en approchant la limite).
+- Résumer/compacter l'historique de conversation quand il devient trop long (Claude Code le fait automatiquement en approchant la limite ; le seuil se règle avec `/autocompact`).
 - Séparer la mémoire long-terme (voir section 7) du contexte de la tâche en cours, pour ne pas polluer chaque requête avec tout l'historique.
 - Utiliser des subagents pour isoler des recherches volumineuses (ex. explorer un gros repo) sans polluer le contexte principal avec les résultats intermédiaires.
 
@@ -607,7 +607,7 @@ Au-delà des concepts, quelques sites reviennent en permanence dès qu'on travai
 | --- | --- | --- |
 | **Hugging Face** | huggingface.co | Le hub de modèles/datasets open-weights (Qwen, Llama, DeepSeek...) + Spaces (démos en ligne) + Inference API. Le point de départ pour trouver et tester un modèle avant de l'utiliser en local ou via API. |
 | **OpenRouter** | openrouter.ai | Une seule clé API (format compatible OpenAI) pour appeler des dizaines de fournisseurs/modèles, propriétaires et open-weights. Comparateur de prix/latence par modèle intégré, fallback automatique si un fournisseur est indisponible - évite de multiplier les comptes et clés API pour tester différents modèles. |
-| **Ollama** | ollama.com | Exécution de modèles open-weights en local en une commande (`ollama run qwen3.6`) ; `ollama.com/library` pour parcourir le catalogue de modèles prêts à l'emploi. |
+| **Ollama** | ollama.com | Exécution de modèles open-weights en local en une commande (`ollama run qwen3.8`) ; `ollama.com/library` pour parcourir le catalogue de modèles prêts à l'emploi. |
 | **LM Studio** | lmstudio.ai | Équivalent d'Ollama avec interface graphique - pratique pour tester des modèles locaux sans terminal. |
 | **Artificial Analysis** | artificialanalysis.ai | Comparateur indépendant de perf/prix/latence entre fournisseurs et modèles (frontier et open-weights) - pour choisir sur des critères objectifs plutôt que sur la réputation. |
 | **llm-stats.com** | llm-stats.com | Équivalent d'Artificial Analysis, avec en plus un flux de nouveautés modèles tenu à jour (`llm-stats.com/ai-news`). |
