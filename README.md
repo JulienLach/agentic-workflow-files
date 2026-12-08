@@ -59,8 +59,8 @@ agentic-workflow-files/
 │   └── skills/                      ← un sous-dossier par skill, `<nom>/SKILL.md` (format standard, aucun fichier plat) :
 │                                       stack-review, debug, refactor, add-entity, write-tests,
 │                                       security-audit, prep, prep-check, roast, competitor-benchmark,
-│                                       ai-news, veille-cve, learn
-│                                       - 10 d'entre eux ont une suite `evals/` (voir Évaluer un skill, plus bas)
+│                                       ai-news, veille-cve, learn, init-project
+│                                       - 11 d'entre eux ont une suite `evals/` (voir Évaluer un skill, plus bas)
 │                                       (détail de chaque commande dans Skills disponibles, plus bas)
 └── .opencode/                       ← backup de ~/.config/opencode/ (scope utilisateur OpenCode)
     ├── AGENTS.md                    ← symlink vers ../.claude/AGENTS.md (un seul fichier, agnostique du harnais)
@@ -116,7 +116,7 @@ Une fois ça fait, `~/.claude/AGENTS.md` (guidelines communes) et les skills et 
 
 ### Démarrer un nouveau projet de code
 
-Un nouveau projet n'a besoin que de son propre `AGENTS.md` - voir [Écrire l'AGENTS.md d'un projet](#écrire-lagentsmd-dun-projet) plus bas.
+Lancer `/init-project` dans le dossier du projet : il crée le socle complet (structure, middlewares, tests, hooks, Docker, CI) et le squelette de l'`AGENTS.md` du projet, à compléter à la main - voir [Écrire l'AGENTS.md d'un projet](#écrire-lagentsmd-dun-projet) plus bas.
 
 ---
 
@@ -368,6 +368,7 @@ Les guidelines générales (stack, conventions, sécurité, git...) n'ont pas à
 | `/veille-cve`     | CVE des 72 h filtrées sur ma stack (`stack.txt`) : NVD confirmé par CVE.org, exploitation CISA KEV + ENISA EUVD, tri EPSS, GHSA npm, CERT-FR |
 | `/competitor-benchmark` | Benchmark d'une app concurrente (URL) : inventaire de ses features vs celles du projet |
 | `/learn`          | Cours express de 10 min sur un sujet dev précis, avec sources fiables et exercice      |
+| `/init-project`   | Démarre un projet avec tout le socle de l'`AGENTS.md` : monorepo, TypeScript strict, middlewares, tests sur vraie base, hooks, Docker, CI |
 
 ### Utilisation
 
@@ -384,12 +385,13 @@ Dans Claude Code, utilise les skills avec `/nom-du-skill` suivi du contexte :
 /roast backend/services/leaveRequest.services.ts
 /competitor-benchmark https://app-concurrente.com
 /learn les principes SOLID
+/init-project une app de réservation de salles pour PME, données isolées par entreprise
 /veille-cve 168
 ```
 
 ### Évaluer un skill (`claude plugin eval`)
 
-10 des skills ci-dessus ont une suite d'éval sous `evals/` (`prompt.md` + `graders/criteria.md`) - un cas de test qui compare la réponse **avec** le skill vs **sans** (baseline), noté par un juge LLM. Sert à vérifier qu'une modif d'un skill l'améliore plutôt que de le casser, avant de la committer :
+11 des skills ci-dessus ont une suite d'éval sous `evals/` (`prompt.md` + `graders/criteria.md`) - un cas de test qui compare la réponse **avec** le skill vs **sans** (baseline), noté par un juge LLM. Sert à vérifier qu'une modif d'un skill l'améliore plutôt que de le casser, avant de la committer :
 
 ```bash
 cd .claude/skills/<nom-du-skill>
