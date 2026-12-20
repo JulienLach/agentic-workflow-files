@@ -24,7 +24,7 @@ Le repo a déjà un `.opencode/AGENTS.md` (backup du scope utilisateur `~/.confi
 3. **Installer OpenCode** (si pas déjà fait) :
    ```bash
    curl -fsSL https://opencode.ai/install | bash
-   # ou : npm install -g opencode-ai
+   # ou : npm install -g @opencode/cli
    ```
 4. **Connecter OpenRouter à OpenCode** - deux méthodes équivalentes :
    ```bash
