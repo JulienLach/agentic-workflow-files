@@ -4,7 +4,7 @@ Un document de référence pour comprendre le vocabulaire, les concepts et les o
 
 Chaque section combine **le concept** et **des outils concrets** qui l'illustrent, pour ancrer la théorie dans des choses que tu utilises déjà (notamment via ce repo).
 
-> **Document vivant.** Le domaine évolue vite (nouveaux modèles, évolutions de MCP, nouveaux patterns, nouveaux outils) - ce fichier peut devenir obsolète en quelques mois. À relire et mettre à jour périodiquement plutôt qu'à considérer comme figé. Dernière vérification de fraîcheur : 8 décembre 2026.
+> **Document vivant.** Le domaine évolue vite (nouveaux modèles, évolutions de MCP, nouveaux patterns, nouveaux outils) - ce fichier peut devenir obsolète en quelques mois. À relire et mettre à jour périodiquement plutôt qu'à considérer comme figé. Dernière vérification de fraîcheur : 20 décembre 2026.
 
 ---
 
@@ -114,7 +114,7 @@ Beaucoup d'API de LLM (dont celle d'Anthropic) permettent de **mettre en cache**
 
 - La première requête d'une session "écrit" le cache pour la partie stable du prompt (ex. le contenu de `AGENTS.md`, l'historique de conversation) ; les requêtes suivantes qui réutilisent ce même préfixe le lisent depuis le cache - nettement moins cher et plus rapide qu'un traitement complet.
 - Le cache a une **durée de vie limitée** (TTL) : chez Anthropic, 5 minutes par défaut, renouvelées à chaque réutilisation, avec une option à 1 heure facturée plus cher à l'écriture. Passé ce délai, il expire et la requête suivante doit "réécrire" le cache depuis zéro.
-- C'est exactement ce qui se passe dans une session Claude Code : tant que tu enchaînes des messages dans ce délai, le contexte déjà envoyé (fichiers lus, instructions système) reste en cache plutôt que d'être refacturé à chaque tour.
+- C'est exactement ce qui se passe dans une session Claude Code : tant que tu enchaînes des messages dans ce délai, le contexte déjà envoyé (fichiers lus, instructions système) reste en cache plutôt que d'être refacturé à chaque tour. Avec un abonnement Claude, la conversation principale a un délai d'1 heure ; les subagents, et l'usage facturé au token, restent à 5 minutes.
 - Implication pratique pour le **context engineering** (section 6) : placer le contenu stable (instructions, docs) **en début de prompt**, et le contenu variable (la question du moment) à la fin - ça maximise la portion réutilisable du cache d'un appel à l'autre.
 
 ### Training vs inference
@@ -131,17 +131,23 @@ Les **poids (weights)** sont les valeurs numériques des paramètres. La **quant
 
 Faire tourner un modèle en local, c'est décider où stocker ses poids : GPU (VRAM), mémoire système (RAM), ou disque (SSD). Ces trois emplacements n'ont ni le même prix, ni la même vitesse d'accès - et c'est ce compromis qui explique la plupart des discussions "combien de VRAM il faut pour ce modèle".
 
-- **VRAM (GPU)** : la plus rapide (~700 Go/s à plus de 1 To/s), mais chère et limitée en taille (8 à 24 Go sur une carte grand public). Historiquement, un modèle devait tenir entièrement en VRAM pour tourner à vitesse normale.
+- **VRAM (GPU)** : la plus rapide (~700 Go/s à plus de 1 To/s), mais chère et limitée en taille (8 à 32 Go sur une carte grand public). Historiquement, un modèle devait tenir entièrement en VRAM pour tourner à vitesse normale.
 - **RAM système (DDR4/DDR5)** : beaucoup moins chère et plus abondante, mais 10 à 20x plus lente pour dialoguer avec le GPU (~25-45 Go/s en DDR4, ~60-90 Go/s en DDR5).
 - **SSD (NVMe)** : quasi illimité, très bon marché, mais encore beaucoup plus lent (~5-7 Go/s).
 
 Sur un modèle **dense** (classique - tous les paramètres servent à calculer chaque token), tout doit rester en VRAM pour ne pas ralentir : la lenteur de la RAM/du SSD se ferait sentir à chaque token. D'où la règle simple "il faut X Go de VRAM pour ce modèle".
 
-Sur un modèle **MoE (Mixture of Experts, voir plus haut)**, ce n'est plus vrai : seule une petite fraction des paramètres ("experts actifs") sert à calculer un token donné. Le reste - le gros de la **connaissance** stockée dans le modèle - n'est sollicité que rarement. Les architectures récentes (ex. Qwen3-Next, et la tendance qui se dessine pour la génération suivante) exploitent ça : garder en VRAM uniquement la partie qui doit être recalculée à chaque token, et déporter le reste en RAM, voire sur SSD.
+Sur un modèle **MoE (Mixture of Experts, voir plus haut)**, la contrainte est plus souple : seule une petite fraction des paramètres ("experts actifs") sert à calculer un token donné. On peut donc déporter une partie des experts en RAM, en acceptant de perdre de la vitesse. L'architecture **Qwen4** (décembre 2026) va plus loin : elle range une partie de la **connaissance** dans une grande table de n-grams (suites de 2 ou 3 tokens), consultée ligne par ligne au lieu d'être recalculée. Cette table peut rester sur le SSD.
 
-- **Exemple concret** : un modèle MoE de 35 milliards de paramètres au total, avec seulement 3 à 5 milliards actifs par token, peut tourner avec par exemple 16 Go de VRAM (la partie active + le contexte) + 15-20 Go de RAM classique (le reste des experts, peu sollicités) - plutôt que d'exiger 35 Go de VRAM d'un bloc.
-- **Pourquoi ça ne ralentit pas** : comme seule une petite fraction des poids "voyage" de la RAM/du SSD vers le GPU à chaque token (pas la totalité du modèle), le débit nécessaire reste faible. Même de la DDR4 - nettement plus lente que la VRAM - suffit sans ralentissement perceptible. Un modèle dense n'a pas cette marge : tout doit transiter, donc seule la VRAM tient la cadence.
-- **Implication pratique** : cette tendance change l'équation matérielle de l'IA locale - au lieu d'acheter toujours plus de VRAM (cher), on peut miser sur de la RAM bon marché pour faire tourner des modèles MoE plus gros/plus intelligents sur un GPU modeste (voire le même niveau d'intelligence qu'un GPU deux fois plus gros). Si les labs poussent cette architecture à grande échelle, la demande se déplace du GPU vers la RAM - un facteur à surveiller sur le marché des composants.
+- **Exemple concret** : Qwen4-35B-A3B a 35 milliards de paramètres, dont 3 milliards actifs par token, plus une table de n-grams de 20 milliards. [Mesures sur une RTX 4090](https://computingforgeeks.com/?p=203601) en 4 bits avec llama.cpp :
+
+  | Répartition | VRAM | Vitesse |
+  | --- | --- | --- |
+  | Experts sur le GPU, table de n-grams sur SSD | 21,9 Go | environ 158 tokens/s |
+  | La moitié des couches d'experts en RAM | 12,7 Go | environ 32 tokens/s |
+
+- **Ce que ça coûte** : laisser la table sur SSD n'a rien ralenti dans ce test (le fichier était déjà dans le cache mémoire du système). Déporter des experts en RAM divise la vitesse par 5, mais 32 tokens/s restent confortables à lire. Un modèle dense n'a pas cette marge : tous ses poids servent à chaque token, donc seule la VRAM tient la cadence.
+- **Implication pratique** : au lieu d'acheter toujours plus de VRAM (cher), on peut compléter un GPU modeste avec de la RAM et un bon SSD pour faire tourner un MoE plus gros.
 
 > Nuance coût : à date, faire tourner un gros modèle en local reste souvent moins rentable qu'une API cloud au tarif GPU actuel, surtout pour un usage ponctuel ou lourd. L'intérêt de l'offloading RAM/SSD est justement de baisser le ticket d'entrée matériel (VRAM) nécessaire, ce qui rend le local plus accessible sans attendre une baisse du prix des GPU.
 
@@ -183,8 +189,8 @@ Une variante du tool use ci-dessus : plutôt que d'appeler des outils structuré
 Standard ouvert créé par Anthropic pour connecter un LLM à des sources de données et outils externes de façon **uniforme**, plutôt que de coder une intégration spécifique par outil et par fournisseur de modèle - souvent résumé comme *"l'USB-C des agents IA"*. Il est aujourd'hui hébergé par l'Agentic AI Foundation (Linux Foundation). Un **serveur MCP** expose des outils/ressources que n'importe quel harnais compatible peut utiliser.
 
 - Exemple dans ce repo : **Context7** (documentation de librairies à jour, servie via MCP).
-- **Le protocole aujourd'hui** (spec du 28 juillet 2026) : un cœur **stateless** (un serveur MCP distant peut tourner derrière un simple load balancer round-robin), un **framework d'Extensions** (`MCP Apps` pour des UI servies par le serveur, `Tasks` pour du travail longue durée) et une auth alignée sur OAuth 2.0/OIDC, avec les **Client ID Metadata Documents** pour identifier les clients.
-- Parmi les extensions, **Skills over MCP** permet à un serveur MCP de distribuer des skills (instructions structurées pour un workflow) en plus de ses outils.
+- **Le protocole aujourd'hui** (spec du 28 juillet 2026) : un cœur **stateless** (un serveur MCP distant peut tourner derrière un simple load balancer round-robin), un **framework d'Extensions** (`MCP Apps` pour des UI servies par le serveur, `Tasks` pour du travail longue durée) et une auth alignée sur OAuth 2.0/OIDC, avec les **Client ID Metadata Documents** pour identifier les clients. Prochaine version visée : 30 mars 2027, puis une tous les six mois.
+- Parmi les extensions, **Skills over MCP** permet à un serveur MCP de distribuer des skills (instructions structurées pour un workflow) en plus de ses outils. Claude Code la prend en charge (disponibilité générale en v2.1.353).
 - Le transport distant est **Streamable HTTP** (voir section 4).
 
 ### Skills, plugins et subagents
@@ -331,7 +337,7 @@ On l'ajoute comme **MCP personnalisé** dans Claude Desktop, ou en CLI avec `cla
 ### Propriétaire vs open-weights
 
 - **Modèles propriétaires** : accessibles uniquement via API du fournisseur (Claude/Anthropic, GPT/OpenAI, Gemini/Google, Grok/xAI, Muse Spark/Meta). Pas de poids téléchargeables.
-- **Modèles open-weights** : les poids sont publiés et téléchargeables (Qwen/Alibaba, DeepSeek, Kimi/Moonshot, GLM/Zhipu, Gemma/Google, Mistral, gpt-oss/OpenAI, Llama/Meta - détail juste en dessous). Un même fournisseur peut proposer les deux : OpenAI publie gpt-oss à côté de GPT, et Meta Llama à côté de Muse Spark. Exécutables en local ou chez n'importe quel hébergeur - utile pour la confidentialité, la souveraineté des données, ou le coût à très grande échelle.
+- **Modèles open-weights** : les poids sont publiés et téléchargeables (Qwen/Alibaba, DeepSeek, Kimi/Moonshot, GLM/Zhipu, Gemma/Google, Mistral, gpt-oss/OpenAI, Muse et Llama/Meta, Nemotron/NVIDIA - détail juste en dessous). Un même fournisseur peut proposer les deux : OpenAI publie gpt-oss à côté de GPT, et Meta publie Muse Glimmer et Muse Spark Open à côté de Muse Spark. Exécutables en local ou chez n'importe quel hébergeur - utile pour la confidentialité, la souveraineté des données, ou le coût à très grande échelle.
 
 ### Les familles open-weights à connaître
 
@@ -339,16 +345,18 @@ Les noms qui reviennent tout le temps dès qu'on parle d'IA locale. Les versions
 
 | Famille | Éditeur | À retenir |
 | --- | --- | --- |
-| **Qwen** | Alibaba (Chine) | La famille la plus utilisée en local : toutes les tailles, du petit modèle qui tourne sur un portable au gros MoE. Très bonne en code. Le choix par défaut pour commencer |
+| **Qwen** | Alibaba (Chine) | La famille la plus utilisée en local : toutes les tailles, du petit modèle qui tourne sur un portable au gros MoE. Très bonne en code. Le choix par défaut pour commencer. Dernière génération : Qwen4 (premier modèle ouvert : 35B-A3B, Apache 2.0) |
 | **Gemma** | Google | Petits et moyens modèles, pensés pour tourner sur un GPU grand public. La version open-weights de la technologie Gemini |
-| **Llama** | Meta | La famille historique qui a lancé l'open-weights en 2023. Encore très présente, même si Meta mise aussi sur d'autres modèles |
-| **Mistral** | Mistral AI (France) | L'acteur européen : petits et moyens modèles, souvent sous licence Apache 2.0. Pertinent pour la souveraineté des données |
-| **gpt-oss** | OpenAI | Les modèles open-weights d'OpenAI, à côté de GPT qui reste propriétaire |
+| **Muse** | Meta | Le successeur de Llama. Muse Glimmer (30B, Apache 2.0) est pensé pour le local ; Muse Spark Open (816B, licence maison) est un géant pour serveurs |
+| **Llama** | Meta | La famille historique qui a lancé l'open-weights en 2023. Encore très citée, mais sans nouveau modèle depuis Llama 4 (avril 2025) |
+| **Mistral** | Mistral AI (France) | L'acteur européen, pertinent pour la souveraineté des données. Des petits modèles (Ministral) jusqu'au géant Mistral Large 4 (1 000 milliards de paramètres) ; Mistral 5 est en preview. Les plus récents ont une licence maison, plus Apache 2.0 |
+| **gpt-oss** | OpenAI | Les modèles open-weights d'OpenAI (20B et 120B, Apache 2.0), à côté de GPT qui reste propriétaire. Sans successeur depuis août 2025, mais toujours très utilisés |
 | **DeepSeek** | DeepSeek (Chine) | Très gros MoE, forts en raisonnement. Trop gros pour un PC : en local, on utilise des versions réduites (distillées) ou très quantifiées |
-| **Kimi** | Moonshot AI (Chine) | MoE géants (plus de mille milliards de paramètres), orientés agents et code. En pratique via API ou sur de gros serveurs, rarement sur un PC |
+| **Kimi** | Moonshot AI (Chine) | MoE géants (2 800 milliards de paramètres pour Kimi K3.1 Pro), orientés agents et code. En pratique via API ou sur de gros serveurs, rarement sur un PC |
 | **GLM** | Zhipu AI / Z.ai (Chine) | Forts en code et en usage agentique, souvent cités comme alternative open-weights aux modèles frontier |
+| **Nemotron** | NVIDIA | MoE de toutes tailles, optimisés pour les GPU NVIDIA. Le 30B-A3B vise le local, et plusieurs sont gratuits sur OpenRouter |
 
-> **En local, la taille décide** : sur un PC avec un GPU grand public, on fait tourner les petits et moyens modèles (Qwen, Gemma, Mistral, gpt-oss) ou les MoE dont seule une partie tient en VRAM (section 1). Les géants (DeepSeek, Kimi, GLM dans leurs plus grandes versions) servent surtout via API ou chez un hébergeur. Côté licence, chaque famille a la sienne (Apache 2.0, MIT ou licence maison) : la vérifier avant un usage commercial.
+> **En local, la taille décide** : sur un PC avec un GPU grand public, on fait tourner les petits et moyens modèles (Qwen, Gemma, Muse Glimmer, Ministral, gpt-oss) ou les MoE dont seule une partie tient en VRAM (section 1). Les géants (DeepSeek, Kimi, GLM, Mistral Large, Muse Spark Open) servent surtout via API ou chez un hébergeur. Côté licence, la tendance est nette : les petits modèles restent souvent en Apache 2.0 ou MIT, alors que les plus gros passent à une licence maison avec des conditions. La vérifier **modèle par modèle**, pas par famille, avant un usage commercial.
 
 ### Fine-tunes communautaires - l'exemple Nous Hermes
 
@@ -368,13 +376,13 @@ Avant de choisir un modèle, on s'appuie sur des **benchmarks** - des jeux de te
 
 | Benchmark | Ce qu'il mesure |
 | --- | --- |
-| **MMLU-Pro** | Connaissances multi-domaines - version plus difficile de MMLU, avec plus de choix de réponses et davantage de raisonnement |
-| **Humanity's Last Exam (HLE)** | Questions de niveau expert, tous domaines, conçues pour rester difficiles pour les modèles frontier |
-| **SWE-bench Pro** | Résolution de vraies issues GitHub, en plusieurs langages - le plus proche d'un usage "agent de code". Préféré à SWE-bench Verified, dont OpenAI a montré en 2026 qu'il était contaminé |
-| **GPQA** | Questions scientifiques de niveau expert |
-| **MATH** | Raisonnement mathématique |
+| **Terminal-Bench** | Tâches réelles à mener dans un terminal, vérifiées par des tests - très proche d'un usage "agent de code" |
+| **FrontierCode** | Modifications de vrais dépôts open source, jugées sur un critère simple : un mainteneur accepterait-il de les merger ? |
+| **SWE-bench Pro** | Résolution de vraies issues GitHub. Encore souvent cité, mais à lire avec prudence : [OpenAI a retiré sa recommandation](https://openai.com/index/separating-signal-from-noise-coding-evaluations/) en juillet 2026, environ 30 % des tâches étant défectueuses. Son prédécesseur, SWE-bench Verified, est contaminé |
+| **Humanity's Last Exam (HLE)** | Questions de niveau expert, tous domaines, conçues pour rester difficiles. HLE-Diamond en est une sélection revue de 1 000 questions |
+| **MMLU-Pro, GPQA, MATH** | Connaissances générales, sciences, mathématiques. Encore cités, mais sortis de l'indice d'Artificial Analysis (section 10) |
 
-- **Saturation** : un benchmark que tous les modèles frontier réussissent presque parfaitement ne permet plus de les départager. C'est le cas de MMLU et HumanEval, longtemps les références : une étude présentée à ICML 2026 classe 29 benchmarks sur 60 comme saturés. D'où leur remplacement par des variantes plus difficiles (MMLU-Pro, HLE).
+- **Saturation** : un benchmark que tous les modèles frontier réussissent presque parfaitement ne permet plus de les départager. C'est le cas de MMLU et HumanEval, longtemps les références : une étude présentée à ICML 2026 classe 29 benchmarks sur 60 comme saturés. D'où leur remplacement régulier par des tests plus difficiles : un classement n'a de sens qu'avec la version du benchmark et sa date.
 - Limite connue des benchmarks publics : les fournisseurs peuvent avoir vu ces données (volontairement ou non) pendant l'entraînement, ce qui gonfle artificiellement les scores - à prendre comme un indicateur, pas une vérité absolue.
 - **LLM-as-judge** : pour évaluer des tâches sans réponse unique correcte (qualité rédactionnelle, pertinence d'une réponse ouverte), on utilise souvent un autre LLM - généralement plus gros - comme "juge", qui note la réponse selon des critères donnés. Pratique courante côté équipes produit IA.
 - **Evals maison** : au-delà des benchmarks publics, l'essentiel pour un usage réel est de construire ses propres tests sur ses cas d'usage précis (un jeu de tâches représentatives de ton propre repo/produit) - un benchmark générique ne prédit pas forcément la performance sur un besoin spécifique.
@@ -400,13 +408,14 @@ Chez Anthropic, c'est l'**adaptive thinking** : le modèle décide lui-même qua
 
 Un **modèle de décision** répond à une question fermée sans générer de texte : il renvoie une valeur typée et une probabilité. Le nom « System One » vient de Kahneman : réponse rapide et intuitive, là où un LLM de raisonnement joue le rôle du « System 2 », lent et délibéré. Ce n'est donc pas une façon de prompter, mais un autre type de modèle, qui remplace un appel LLM quand la réponse tient dans une liste connue.
 
-**[Jev](https://docs.typesafe.ai/models)** (TypeSafe AI, en accès anticipé) est le modèle qui a popularisé cette catégorie. C'est une API hébergée, dont les poids ne sont pas publiés :
+**[Jev](https://docs.typesafe.ai/models)** (TypeSafe AI, septembre 2026) est le modèle qui a popularisé cette catégorie. C'est une API hébergée, dont les poids ne sont pas publiés :
 
 | Type de question | Réponse |
 | --- | --- |
 | **Choice** | Une option parmi celles fournies, avec la distribution de probabilités |
 | **Score** | Une note sur une échelle de niveaux que tu décris |
 | **Noul** | La probabilité que la réponse soit oui |
+| **Box** | L'emplacement d'un élément dans une image |
 
 ```ts
 const { answers } = await client.systemOne({
@@ -424,7 +433,7 @@ const { answers } = await client.systemOne({
 - **Limites** : il ne rédige pas, n'explique pas son raisonnement et n'est pas fiable pour le calcul. Sa précision est meilleure en anglais qu'en français. La calibration des probabilités reste à vérifier sur ses propres données.
 - **Sécurité** : [HiddenLayer a montré](https://www.theregister.com/ai-and-ml/2026/10/15/jev-and-other-decision-models-can-still-be-tricked-with-prompt-injection/5303184) que l'injection de prompt fonctionne aussi sur ces modèles, même si Jev y a cédé moins souvent que le LLM testé. Une décision du modèle reste une action dans ton système : elle doit passer par les mêmes garde-fous.
 
-Autres modèles de ce type : d1-ultra (Liquid AI) et GLiDE (Fastino).
+Google propose maintenant l'équivalent : **[Gemini Decision 2](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/)** (15 décembre 2026, en preview) reprend les types Choice, Score et Noul, accepte aussi l'audio, la vidéo et les PDF, et coûte 0,10 $ par million de tokens d'entrée, sans frais de sortie. Côté poids téléchargeables, donc utilisables en local : d1 (Liquid AI) et GLiDE (Fastino).
 
 ---
 
@@ -499,8 +508,8 @@ Un système de **mémoire persistante** permet à un agent de se souvenir d'une 
 
 | Catégorie | Outils |
 | --- | --- |
-| **Modèles / plateformes** | Propriétaires : Claude (Anthropic), GPT (OpenAI), Gemini (Google), Grok (xAI), Muse Spark (Meta). Open-weights : Qwen (Alibaba), Gemma (Google), Llama (Meta), Mistral, gpt-oss (OpenAI), DeepSeek, Kimi (Moonshot AI), GLM (Zhipu AI) |
-| **Modèles de décision** | Jev (TypeSafe AI), d1-ultra (Liquid AI), GLiDE (Fastino) |
+| **Modèles / plateformes** | Propriétaires : Claude (Anthropic), GPT (OpenAI), Gemini (Google), Grok (xAI), Muse Spark (Meta). Open-weights : Qwen (Alibaba), Gemma (Google), Muse Glimmer, Muse Spark Open et Llama (Meta), Mistral, gpt-oss (OpenAI), DeepSeek, Kimi (Moonshot AI), GLM (Zhipu AI), Nemotron (NVIDIA) |
+| **Modèles de décision** | Jev (TypeSafe AI), Gemini Decision (Google), d1 (Liquid AI), GLiDE (Fastino) |
 | **Fine-tunes communautaires** | Nous Hermes (Nous Research) |
 | **Harnais CLI agentique** | Claude Code, OpenCode, Codex CLI, Antigravity CLI, Mistral Vibe |
 | **IDE avec agent intégré** | GitHub Copilot (mode agent), Zed |
@@ -513,7 +522,7 @@ Un système de **mémoire persistante** permet à un agent de se souvenir d'une 
 | **Bases vectorielles (RAG)** | Pinecone, Weaviate, Chroma, pgvector |
 | **Exécution locale** | Ollama, LM Studio |
 | **Observabilité / évaluation** | LangSmith, Langfuse, evals maison |
-| **Benchmarks connus** | MMLU-Pro, Humanity's Last Exam, SWE-bench Pro, GPQA, MATH (MMLU et HumanEval, saturés, ne départagent plus les modèles frontier) |
+| **Benchmarks connus** | Terminal-Bench, FrontierCode, Humanity's Last Exam ; plus anciens : SWE-bench Pro, MMLU-Pro, GPQA, MATH (MMLU et HumanEval, saturés, ne départagent plus les modèles frontier) |
 
 ---
 
@@ -563,13 +572,13 @@ Les **hooks** (section 2) ne sont pas des fichiers séparés : ils se déclarent
 
 **Claude Code - `~/.claude/` (utilisateur, global) :** même logique de structure (`settings.json`, `agents/`, `skills/`, `commands/`, `rules/`, plugins installés) mais appliquée à **toutes** les sessions, tous projets confondus - pour des préférences personnelles plutôt que des règles d'équipe.
 
-**OpenCode - `.opencode/` (projet) :** structure équivalente mais nommée différemment - `.opencode/agent/` (au singulier), où le chemin devient l'id de l'agent (`.opencode/agent/team/reviewer.md` → agent `team/reviewer`), `.opencode/command/`, et `opencode.json` pour la config générale (modèles, outils, MCP). Contrairement à ce qu'on pourrait croire, OpenCode ne se limite pas à `AGENTS.md` : au niveau projet il cherche `AGENTS.md` en priorité, mais lit `CLAUDE.md` en repli si aucun `AGENTS.md` n'existe dans le dossier - si les deux existent, seul `AGENTS.md` est pris en compte ([doc officielle](https://opencode.ai/docs/rules/)). Global et projet se **combinent** (pas de remplacement). Le pendant global est `~/.config/opencode/`.
+**OpenCode v2 - `.opencode/` (projet) :** structure très proche - `.opencode/agents/`, où le chemin devient l'id de l'agent (`.opencode/agents/team/reviewer.md` → agent `team/reviewer`), `.opencode/commands/`, et `opencode.json` pour la config générale (modèles, outils, MCP). Contrairement à ce qu'on pourrait croire, OpenCode ne se limite pas à `AGENTS.md` : au niveau projet il cherche `AGENTS.md` en priorité, mais lit `CLAUDE.md` en repli si aucun `AGENTS.md` n'existe dans le dossier - si les deux existent, seul `AGENTS.md` est pris en compte ([doc officielle](https://opencode.ai/docs/instructions/)). Global et projet se **combinent** (pas de remplacement). OpenCode lit aussi les skills de `~/.claude/skills/` et `.claude/skills/`, sans copie. Le pendant global est `~/.config/opencode/`.
 
 | | Claude Code | OpenCode |
 | --- | --- | --- |
 | Fichier d'instructions racine | `AGENTS.md` natif (v2.1.277+), repli sur `CLAUDE.md` si présent | `AGENTS.md`, repli sur `CLAUDE.md` si absent |
 | Dossier config projet | `.claude/` | `.opencode/` |
-| Subagents | `.claude/agents/*.md` | `.opencode/agent/**/*.md` |
+| Subagents | `.claude/agents/*.md` | `.opencode/agents/**/*.md` |
 | Config générale | `.claude/settings.json` | `opencode.json` |
 | Dossier config global | `~/.claude/` | `~/.config/opencode/` |
 
@@ -593,7 +602,7 @@ Claude Code remonte l'arborescence depuis le fichier courant et **concatène** c
 - **Committer la config partagée, gitignorer le perso.** `.claude/settings.json`, `agents/`, `skills/` sont pensés pour l'équipe ; `settings.local.json` et tout fichier contenant un token/clé ne doivent jamais être committés.
 - **Garder le fichier racine court.** Il est relu à chaque session et pèse sur le prompt caching (section 1) - la documentation volumineuse a davantage sa place en fichiers séparés référencés, voire en RAG (section 7), que collée dans `AGENTS.md`.
 - **Sous-dossiers seulement si le contexte diverge vraiment.** Un monorepo avec un vrai frontend et une vraie infra justifie des `CLAUDE.md` locaux ; un repo simple n'en a pas besoin - la complexité doit suivre un besoin réel, pas être ajoutée par précaution.
-- **Centraliser en global ce qui n'est pas spécifique à un projet.** Agents, skills, commandes et plugins/MCP personnels (pas des règles d'équipe) devraient vivre une seule fois dans `~/.claude/` plutôt que d'être dupliqués dans chaque repo - c'est le scope **utilisateur** du tableau ci-dessus, chargé automatiquement à chaque session, tous projets confondus. Chaque nouveau projet n'a alors besoin que d'un `CLAUDE.md`/`AGENTS.md` minimal propre à son contexte (stack, conventions, contraintes) : tout le reste de l'outillage suit déjà, sans rien reconfigurer. En cas de nom identique en projet et en global (ex. un agent `obsidian-expert` dans les deux), la version **projet** prend le dessus - pratique pour surcharger ponctuellement un agent global sur un repo précis sans toucher à la config personnelle.
+- **Centraliser en global ce qui n'est pas spécifique à un projet.** Agents, skills, commandes et plugins/MCP personnels (pas des règles d'équipe) devraient vivre une seule fois dans `~/.claude/` plutôt que d'être dupliqués dans chaque repo - c'est le scope **utilisateur** du tableau ci-dessus, chargé automatiquement à chaque session, tous projets confondus. Chaque nouveau projet n'a alors besoin que d'un `CLAUDE.md`/`AGENTS.md` minimal propre à son contexte (stack, conventions, contraintes) : tout le reste de l'outillage suit déjà, sans rien reconfigurer. En cas de nom identique en projet et en global, la règle dépend du type : pour un **agent**, la version **projet** prend le dessus (pratique pour surcharger un agent global sur un repo précis) ; pour un **skill**, c'est l'inverse, la version **globale** l'emporte.
 - **Une seule source, lue par chaque harnais.** Dans ce repo, `~/.claude/AGENTS.md` est lu par import côté Claude Code et par symlink côté OpenCode (voir [`STRUCTURE-AGNOSTIQUE.md`](./STRUCTURE-AGNOSTIQUE.md)).
 - **Un serveur MCP se déclare une fois par harnais.** En scope utilisateur, Claude Code le stocke dans `~/.claude.json` et OpenCode dans `opencode.json`, avec des schémas différents : un symlink ne marche pas, il vaut mieux dupliquer le bloc. Pour un besoin par projet, préférer `.mcp.json`, un fichier dédié et committable.
 
@@ -613,7 +622,7 @@ Au-delà des concepts, quelques sites reviennent en permanence dès qu'on travai
 | **llm-stats.com** | llm-stats.com | Équivalent d'Artificial Analysis, avec en plus un flux de nouveautés modèles tenu à jour (`llm-stats.com/ai-news`). |
 | **Arena** | arena.ai | Classement par préférence humaine en aveugle (deux réponses comparées, l'utilisateur vote pour la meilleure) - complète les benchmarks académiques (section 5) par une mesure d'usage réel. |
 | **MCP - doc officielle** | modelcontextprotocol.io | Spec officielle du protocole MCP (section 2) - pour trouver un serveur MCP existant ou comprendre le protocole avant d'en coder un. |
-| **Docs officielles fournisseurs** | platform.claude.com/docs / platform.openai.com/docs / ai.google.dev | Première source pour tout détail précis d'API (pricing exact, limites, nouveaux paramètres) - toujours préférer à un article tiers qui peut dater vite. |
+| **Docs officielles fournisseurs** | platform.claude.com/docs / developers.openai.com/api/docs / ai.google.dev/gemini-api/docs | Première source pour tout détail précis d'API (pricing exact, limites, nouveaux paramètres) - toujours préférer à un article tiers qui peut dater vite. |
 | **Veille communautaire** | r/LocalLLaMA · simonwillison.net · latent.space | Suivi qualitatif de l'IA locale, des patterns agentiques et des retours d'expérience terrain, en complément du briefing `ai-news`. |
 
 > **OpenRouter en particulier** mérite d'être dans les favoris dès qu'on développe avec des LLM : c'est le moyen le plus rapide de comparer deux modèles sur une vraie tâche (même code, juste l'URL/modèle qui change) sans devoir ouvrir un compte chez chaque fournisseur.
@@ -634,10 +643,10 @@ Au-delà des concepts, quelques sites reviennent en permanence dès qu'on travai
 | **Fine-tuning** | Ré-entraînement partiel d'un modèle sur des données spécifiques |
 | **Quantization** | Réduction de la précision numérique des poids pour gagner en vitesse/mémoire |
 | **MoE (Mixture of Experts)** | Architecture où seule une partie des paramètres est activée par requête |
-| **Offloading (VRAM/RAM/SSD)** | Répartir les poids d'un modèle entre GPU (rapide, cher, limité) et RAM/SSD (lent, bon marché, abondant) - viable pour un MoE car seuls les experts actifs doivent transiter vite |
+| **Offloading (VRAM/RAM/SSD)** | Répartir les poids d'un modèle entre GPU (rapide, cher, limité) et RAM/SSD (lent, bon marché, abondant) - surtout viable pour un MoE, où peu de paramètres servent à chaque token ; plus lent que tout en VRAM |
 | **RLHF** | Reinforcement Learning from Human Feedback - technique de post-training qui aligne le modèle sur les préférences humaines |
 | **Hallucination** | Réponse générée avec assurance mais factuellement fausse |
-| **Temperature / top-p** | Paramètres qui contrôlent le degré d'aléatoire/créativité de la génération |
+| **Temperature / top-p** | Paramètres qui contrôlent le degré d'aléatoire/créativité de la génération. Toujours courants en local, mais refusés par l'API Claude depuis la version `2026-10-21` |
 | **Harnais** | Logiciel qui entoure un LLM pour lui donner des outils, une mémoire et une boucle d'exécution |
 | **Harness engineering** | Conception de ce qui encadre un agent de code : règles, outils, garde-fous et vérifications automatiques |
 | **Agent** | Système qui exécute une tâche de façon autonome via une boucle observer/agir |

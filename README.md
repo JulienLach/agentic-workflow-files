@@ -2,7 +2,7 @@
 
 Kit de développement agentique pour Claude Code et OpenCode, conçu pour les projets **TypeScript / Node.js / React / PostgreSQL**.
 
-Ce repo est la **sauvegarde versionnée** de la config en scope utilisateur de plusieurs harnais (`~/.claude/`, `~/.config/opencode/`) - guidelines de dev communes (`AGENTS.md`), skills, agents. La vraie source de vérité vit dans ces dossiers globaux ; ce repo n'est lu par aucun harnais, il sert à versionner/cloner cette config sur d'autres machines. Voir [`STRUCTURE-AGNOSTIQUE.md`](./STRUCTURE-AGNOSTIQUE.md) pour le schéma complet.
+Ce repo est la **sauvegarde versionnée** de la config en scope utilisateur de plusieurs harnais (`~/.claude/`, `~/.config/opencode/`) - guidelines de dev communes (`AGENTS.md`), skills, agents. La vraie source de vérité vit dans ces dossiers globaux ; ce repo sert à versionner/cloner cette config sur d'autres machines, aucun projet n'en dépend. Seule exception : une session Claude Code ouverte **dans ce repo** charge son `.claude/` comme config de projet, donc les guidelines y sont lues deux fois. Voir [`STRUCTURE-AGNOSTIQUE.md`](./STRUCTURE-AGNOSTIQUE.md) pour le schéma complet.
 
 ---
 
@@ -52,7 +52,7 @@ agentic-workflow-files/
 ├── .claude/                         ← backup de ~/.claude/ (scope utilisateur Claude Code)
 │   ├── AGENTS.md                    ← Guidelines de dev communes à tous les projets (stack, conventions, sécurité, git)
 │   ├── CLAUDE.md                    ← Import `@AGENTS.md`
-│   ├── settings.json                ← Permissions MCP (Context7) + plugins activés (Context7, Playwright, Superpowers, Claude Pulse, Obsidian skills)
+│   ├── settings.json                ← Permissions MCP (Context7) + plugins activés (Context7, Playwright, Superpowers, Usage Pulse, Obsidian skills)
 │   ├── agents/
 │   │   ├── obsidian-expert.md       ← Agent custom : expertise Obsidian (notes, plugins, templates)
 │   │   └── deep-review.md           ← Agent orchestrateur : revue de code en 3 passes parallèles (sécu/perf/tests)
@@ -105,14 +105,14 @@ mkdir -p ~/.config/opencode
 ln -sf ~/.claude/AGENTS.md ~/.config/opencode/AGENTS.md          # symlink, pas une copie
 cp agentic-workflow-files/.opencode/opencode.json ~/.config/opencode/opencode.json
 
-# Clé API Context7 (commune aux deux harnais, jamais commitée) - dans le fichier de conf de ton shell
+# Clé API Context7 pour OpenCode (jamais commitée) - dans le fichier de conf de ton shell
 # (~/.zshrc pour zsh, ~/.bashrc pour bash...) :
 #   export CONTEXT7_API_KEY="ctx7sk-..."   # clé depuis https://context7.com/dashboard
 ```
 
 Une fois ça fait, `~/.claude/AGENTS.md` (guidelines communes) et les skills et agents sont disponibles automatiquement dans **tous** tes projets, sans rien copier dedans. Pour vérifier que la config a bien été prise en compte, lancer `claude` dans un dossier quelconque et taper `/context` : la liste des **Memory files** doit inclure `~/.claude/CLAUDE.md` (qui importe `AGENTS.md`).
 
-`CONTEXT7_API_KEY` est lue depuis l'environnement du shell par les deux harnais : Claude Code via `${CONTEXT7_API_KEY}` dans le `.mcp.json` du plugin `context7`, OpenCode via `{env:CONTEXT7_API_KEY}` dans `opencode.json`. Sans elle, le serveur MCP Context7 renvoie `HTTP 401`.
+Context7 s'authentifie différemment selon le harnais. **Claude Code** : le plugin ne lit pas `CONTEXT7_API_KEY`, la connexion se fait dans le navigateur via `/mcp` → Context7. **OpenCode** : la clé est lue via `{env:CONTEXT7_API_KEY}` dans `opencode.json`. Context7 répond aussi sans authentification, mais avec des limites d'usage plus basses.
 
 ### Démarrer un nouveau projet de code
 
@@ -166,16 +166,18 @@ claude plugin install playwright@claude-plugins-official
 
 ---
 
-#### Claude Pulse
+#### Usage Pulse (ex-Claude Pulse)
 
 Statusline personnalisable (thèmes, couleurs, animations, coût de session en temps réel) - pas lié au workflow de dev, juste du confort d'affichage dans le terminal.
 
-Installé depuis le dépôt de l'auteur ([NoobyGains/claude-pulse](https://github.com/NoobyGains/claude-pulse)), plus à jour que la version de l'Anthropic Directory. Le plugin s'appelle désormais `usage-pulse`.
+Installé depuis le dépôt de l'auteur ([NoobyGains/usage-pulse](https://github.com/NoobyGains/usage-pulse)). Le plugin et sa marketplace s'appellent `usage-pulse` depuis octobre 2026 : `usage-pulse@claude-pulse` ne s'installe plus sur une machine neuve.
 
 ```bash
-claude plugin marketplace add NoobyGains/claude-pulse
-claude plugin install usage-pulse@claude-pulse
+claude plugin marketplace add NoobyGains/usage-pulse
+claude plugin install usage-pulse@usage-pulse
 ```
+
+Puis lancer `/usage-pulse:setup` dans Claude Code : un plugin ne peut pas déclarer de statusline lui-même, cette commande l'écrit dans `~/.claude/settings.json`.
 
 ---
 
@@ -410,4 +412,4 @@ Voir [`CONCEPTS-IA.md`](./CONCEPTS-IA.md) : glossaire LLM/agents IA (harnais, to
 
 ## Atelier - tester un nouveau modèle open-weight
 
-Voir [`TEST-MODELES.md`](./TEST-MODELES.md) : méthode rapide pour tester un modèle open-weight qui vient de sortir (Kimi, Command R+, Qwen, DeepSeek...) avec OpenCode comme harnais - via OpenRouter (cloud, sans GPU) ou Ollama (local, avec GPU).
+Voir [`TEST-MODELES.md`](./TEST-MODELES.md) : méthode rapide pour tester un modèle open-weight qui vient de sortir (Kimi, Qwen, DeepSeek, GLM...) avec OpenCode comme harnais - via OpenRouter (cloud, sans GPU) ou Ollama (local, avec GPU).

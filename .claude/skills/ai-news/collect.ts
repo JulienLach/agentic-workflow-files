@@ -21,7 +21,7 @@ const FETCH_TIMEOUT_MS = 15_000;
 const HN_QUERIES = [
   "llm", "llms", "gguf", "llama.cpp", "ollama", "mlx", "quantization", "quantized",
   "vram", "open weights", "open-weight", "inference", "moe", "qwen", "deepseek",
-  "kimi", "mistral", "gemma", "llama", "local model", "language model", "gpu",
+  "kimi", "mistral", "gemma", "llama", "glm", "minimax", "nemotron", "muse spark", "muse glimmer", "local model", "language model", "gpu",
   "agent", "agents", "agentic", "coding agent", "claude", "codex", "opencode",
   "mcp", "prompt injection", "openai", "anthropic", "gemini", "gpt",
 ];
@@ -33,7 +33,7 @@ const TITLE_RE = new RegExp(`\\b(${HN_QUERIES.map(escapeRegex).join("|")})`, "i"
 
 // Releases stables uniquement (les pre-releases/nightlies sont du bruit).
 const REPOS = [
-  "anthropics/claude-code", "openai/codex", "sst/opencode", "All-Hands-AI/OpenHands",
+  "anthropics/claude-code", "openai/codex", "anomalyco/opencode", "OpenHands/OpenHands",
   "Aider-AI/aider", "ollama/ollama", "ml-explore/mlx-lm", "vllm-project/vllm",
   "BerriAI/litellm", "modelcontextprotocol/modelcontextprotocol",
 ];

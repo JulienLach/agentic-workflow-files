@@ -61,7 +61,7 @@ flowchart TD
 Le vault Obsidian et le repo de code sont deux répertoires distincts sur la même machine. Claude Code peut passer de l'un à l'autre de deux façons :
 
 - **Obsidian skills** (plugin `obsidian:*` - `obsidian-cli`, `obsidian-markdown`, `obsidian-bases`, `json-canvas`, `defuddle`, `obsidian-headless`, `knap`) : ce sont les skills que Claude invoque pour lire/écrire dans le vault, y compris via le binaire CLI (`obsidian ...`, dans `~/.local/bin/obsidian`) - nécessite qu'Obsidian soit **lancé** (communication via socket local).
-- **Lecture/écriture directe des fichiers** (`Read`, `Edit`, `Write`) via le chemin absolu du vault (`~/Documents/vault/...`) - toujours possible, même si Obsidian n'est pas lancé. Indispensable pour les insertions précises **sous un sous-titre donné**, que le CLI ne gère pas (`append`/`prepend` n'agissent que sur le début/la fin du fichier entier).
+- **Lecture/écriture directe des fichiers** (`Read`, `Edit`, `Write`) via le chemin absolu du vault (`~/Documents/vault/...`) - toujours possible, même si Obsidian n'est pas lancé. Pour insérer **sous un sous-titre donné**, le CLI sait aussi le faire : `obsidian append path=... heading="API" content=...`.
 
 > Ce workflow n'utilise pas de MCP Obsidian : les **Obsidian skills** ([obsidianmd/obsidian-skills](https://github.com/obsidianmd/obsidian-skills), voir `README.md`) sont un plugin de skills Claude Code qui enveloppe le CLI natif `obsidian` - c'est la seule brique utilisée ici pour interagir avec le vault.
 
@@ -95,18 +95,14 @@ Mermaid s'affiche directement sur GitHub et dans Obsidian. Quand il faut une ima
 
 Après une réunion (point dev interne, recette client), transformer les échanges en tâches de sprint plutôt que de les laisser dans des notes volantes :
 
-1. **Noter à chaud** pendant/juste après la réunion, dans une note dédiée ou la note du jour :
+1. **Noter à chaud** pendant/juste après la réunion, dans une note dédiée du projet :
     ```bash
-    obsidian daily:append content="## Point dev 2026-07-15\n- Dev A: retirer les étapes inutiles de la synchronisation\n- Dev B: tester la modification a posteriori"
-    ```
-    ou une note dédiée :
-    ```bash
-    obsidian create name="Recette client 2026-07-15" content="- Retour client: ..." folder="Projets/Mon Projet/Notes"
+    obsidian create path="Projets/Mon Projet/Notes/Recette client 2026-07-15.md" content="- Retour client: ..."
     ```
 2. **Demander à Claude Code de structurer** : « transforme les notes de la réunion du 15/07 en tâches dans le Sprint courant ». Claude :
     - lit la note de réunion (`obsidian read file="..."` ou lecture directe) ;
     - lit le sprint courant pour repérer le bon sous-titre (ex. `#### API`) ;
-    - insère les nouvelles lignes `- [ ] ...` **sous ce sous-titre précis**, via édition directe du fichier (le CLI `append` ajouterait à la fin du fichier entier, pas sous la bonne section).
+    - insère les nouvelles lignes `- [ ] ...` **sous ce sous-titre précis**, avec `obsidian append ... heading="API"` ou en éditant directement le fichier.
 3. Vérifier le résultat (`obsidian read path="Projets/<Projet>/Sprints/Sprint NN.md"`) avant de passer à l'implémentation.
 
 Les notes de réunion et les tâches ponctuelles alimentent aussi le **Backlog** du projet (`Projet` → `Backlog`) - utile pour tout ce qui n'est pas encore priorisé dans un sprint actif. Une ressource de projet (doc, lien, compte-rendu) se range comme une note dans `Notes/`.
@@ -246,7 +242,7 @@ git commit -m "feat(auth): add password reset via email"
 git push -u origin feat/nom-de-la-feature
 ```
 
-> **Envie d'une vraie automatisation ?** La section « Hooks (à configurer par projet) » de `AGENTS.md` documente un hook `PostToolUse` prêt à copier (typecheck backend + lint frontend après chaque edit) - déterministe, contrairement à une règle `AGENTS.md` que Claude peut zapper si le contexte est chargé. Un `Stop` en fin de session (rappel de commit) reste à faire au cas par cas. Voir le skill `update-config` pour la mise en place.
+> **Envie d'une vraie automatisation ?** La section « Hooks (à configurer par projet) » de `AGENTS.md` documente un hook `PostToolUse` prêt à copier (typecheck backend, typecheck + lint frontend après chaque edit) - déterministe, contrairement à une règle `AGENTS.md` que Claude peut zapper si le contexte est chargé. Un `Stop` en fin de session (rappel de commit) reste à faire au cas par cas. Voir le skill `update-config` pour la mise en place.
 
 ---
 
@@ -303,7 +299,7 @@ Ne pas oublier cette dernière étape - c'est elle qui garde le vault Obsidian c
 | Étape | Où                           | Action                                                                                                  |
 | ----- | ---------------------------- | ------------------------------------------------------------------------------------------------------- |
 | 0     | Claude Code (canvas, Mermaid, draw.io) | Schéma de la fonctionnalité ou de l'architecture : canvas pour concevoir, Mermaid dans `docs/` pour documenter, draw.io pour les classes |
-| 1     | Réunion → Vault Obsidian     | Capturer les notes (`obsidian daily:append`/`create`), en extraire des tâches sous le bon sous-titre    |
+| 1     | Réunion → Vault Obsidian     | Capturer les notes (`obsidian create`), en extraire des tâches sous le bon sous-titre                 |
 | 2     | Vault Obsidian               | Repérer une tâche `- [ ]` dans le sprint courant                                                        |
 | 3     | Orca → Claude Code           | Lancer la tâche dans Orca (un worktree par agent) ; dans Claude Code : contexte (`AGENTS.md`), plugins (Context7, Superpowers, Obsidian skills), skills et agents selon le besoin |
 | 4     | Repo de code                 | Préparer si complexe (`/prep`→`/prep-check`→plan), créer une branche, implémenter, tester                |

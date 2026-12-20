@@ -28,7 +28,7 @@ Fenêtre : `$ARGUMENTS` en heures si fourni (ex. `/ai-news 168` pour une semaine
    - `coding agent CLI release OR update [date]`
    - `new LLM API release pricing benchmark [date]`
    - `CVE OR GHSA LLM OR MCP OR "AI agent" vulnerability [date]`
-3. Un seul agent `web-fetch` (si l'outil WebFetch n'est pas disponible directement), effort `lower`, sur https://llm-stats.com/llm-updates et https://theopenweights.com/. Lui demander uniquement les items datés dans la fenêtre, avec date, paramètres, licence et prix.
+3. Un seul agent `web-fetch` (si l'outil WebFetch n'est pas disponible directement), effort `low`, sur https://llm-stats.com/llm-updates et https://theopenweights.com/. Lui demander uniquement les items datés dans la fenêtre, avec date, paramètres, licence et prix.
 4. Pour chaque release d'outil remontée par le script : `gh release view <tag> -R <repo>`, puis ne garder que la ou les 1-2 nouveautés qui comptent.
 
 Reddit renvoie une erreur 403 en curl : passer par WebSearch. BuildFastWithAI et les digests généralistes (The Neuron, Techmeme) ne sont plus des sources : trop de bruit.

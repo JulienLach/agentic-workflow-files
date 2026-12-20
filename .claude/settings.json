@@ -6,22 +6,18 @@
     ],
     "defaultMode": "auto"
   },
-  "statusLine": {
-    "type": "command",
-    "command": "/usr/bin/python \"$HOME/.claude/plugins/marketplaces/claude-pulse/claude_status.py\""
-  },
   "enabledPlugins": {
     "context7@claude-plugins-official": true,
     "obsidian@obsidian-skills": true,
     "playwright@claude-plugins-official": true,
     "superpowers@claude-plugins-official": true,
-    "usage-pulse@claude-pulse": true
+    "usage-pulse@usage-pulse": true
   },
   "extraKnownMarketplaces": {
-    "claude-pulse": {
+    "usage-pulse": {
       "source": {
         "source": "github",
-        "repo": "NoobyGains/claude-pulse"
+        "repo": "NoobyGains/usage-pulse"
       }
     },
     "obsidian-skills": {

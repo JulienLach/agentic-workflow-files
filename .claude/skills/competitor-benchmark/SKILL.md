@@ -16,7 +16,7 @@ Benchmark concurrentiel : $ARGUMENTS
 
 ## ETAPE 2 - Explorer le projet actuel
 
-- Lire la section `[Contexte projet]` d'AGENTS.md/CLAUDE.md si elle est remplie.
+- Lire l'`AGENTS.md` (ou `CLAUDE.md`) à la racine du projet : vue d'ensemble, entités, patterns spécifiques.
 - Parcourir `backend/routes/`, `backend/services/` et `frontend/src/pages/` pour inventorier les fonctionnalités réellement **implémentées** (pas celles juste prévues ou en TODO).
 - Parcourir le README.md racine s'il documente les features à haut niveau.
 - Construire l'inventaire du projet avec la même structure qu'à l'étape 1 (nom, catégorie, description, fichier source).

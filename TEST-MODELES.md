@@ -2,7 +2,7 @@
 
 Nouveau modèle open-weight qui sort (Cohere, Moonshot/Kimi, Qwen, DeepSeek...) ? Ce guide donne une méthode rapide pour le tester : via un fournisseur cloud si pas de GPU sous la main (OpenRouter), ou en local si tu as un GPU correct (Ollama) - dans les deux cas avec le même harnais agentique, OpenCode.
 
-> **Document vivant.** Les tags Ollama ci-dessous ont été vérifiés le 5 novembre 2026. Les fournisseurs sortent de nouvelles versions en continu : pour OpenRouter, repartir de la liste à jour sur [openrouter.ai/models](https://openrouter.ai/models).
+> **Document vivant.** Les tags Ollama et les commandes OpenCode (v2) ci-dessous ont été vérifiés le 20 décembre 2026. Les fournisseurs sortent de nouvelles versions en continu : pour OpenRouter, repartir de la liste à jour sur [openrouter.ai/models](https://openrouter.ai/models).
 
 Complète [`CONCEPTS-IA.md`](./CONCEPTS-IA.md) (concept de "harnais") et [`WORKFLOW.md`](./WORKFLOW.md) (workflow Claude Code) pour un usage ponctuel : "un modèle sort, je le teste vite".
 
@@ -54,7 +54,7 @@ Le repo a déjà un `.opencode/AGENTS.md` (backup du scope utilisateur `~/.confi
    - qualité et pertinence du diff produit
    - respect des instructions du `AGENTS.md`/`CLAUDE.md` du repo de test
    - usage correct des tools (lecture/édition de fichiers, recherche)
-   - coût affiché en fin de run (OpenCode l'affiche par requête)
+   - coût : `opencode stats --cost --models --days 0` (usage du jour, par modèle)
 
 ---
 
@@ -63,9 +63,11 @@ Le repo a déjà un `.opencode/AGENTS.md` (backup du scope utilisateur `~/.confi
 | Famille | Point fort | Où chercher le slug exact |
 |---|---|---|
 | Kimi (Moonshot AI) | Long-context, orchestration multi-agents | `moonshotai/` sur openrouter.ai/models |
-| Command R+ (Cohere) | RAG, function calling | `cohere/` sur openrouter.ai/models |
+| Command A+ (Cohere) | RAG, function calling | `cohere/` sur openrouter.ai/models |
 | Qwen (Alibaba) | Bon rapport perf/prix, multilingue | `qwen/` sur openrouter.ai/models |
 | DeepSeek | Raisonnement, code | `deepseek/` sur openrouter.ai/models |
+| GLM (Z.ai) | Code, usage agentique | `z-ai/` sur openrouter.ai/models |
+| Muse (Meta) | Agents, code ; Glimmer est pensé pour le local | `meta/` sur openrouter.ai/models |
 
 Table volontairement sans version figée - toujours repartir de la liste à jour sur OpenRouter plutôt que de ce tableau.
 
@@ -92,9 +94,11 @@ D'après les tailles affichées par Ollama, ordres de grandeur à confirmer sur 
 |---|---|---|
 | 8 Go | Environ 9B, tendu à 12B | `qwen3.5:9b` (7-8 Go), `gemma4:12b` (8 Go) |
 | 12 Go | 9-12B confortable | `qwen3.5:9b`, `gemma4:12b` |
-| 16-24 Go | 26-35B selon la VRAM | `gemma4:26b` (16-19 Go), `qwen3.6:27b` (18-19 Go), `qwen3.6:35b` (23 Go) |
+| 16-24 Go | 26-35B selon la VRAM | `gemma4:26b` (16-19 Go), `qwen3.8:27b` (18-19 Go), `qwen4:35b-a3b` (carte de 24 Go, voir note) |
 
-Au-delà de la VRAM dispo, le modèle "swap" sur la RAM système et devient très lent - dans ce cas, redescendre d'un cran de taille plutôt que forcer.
+> `qwen4:35b-a3b` pèse 37 Go en téléchargement, mais occupe environ 21-22 Go de VRAM : le reste est surtout une table de n-grams lue hors du GPU (voir [`CONCEPTS-IA.md`](./CONCEPTS-IA.md#vram-ram-et-ssd--où-vivent-les-poids-dun-modèle)).
+
+Au-delà de la VRAM dispo, une partie du modèle passe en RAM système. Un modèle dense devient alors très lent : redescendre d'un cran de taille. Un MoE (`-a3b`, `-a4b`) ralentit aussi, mais reste souvent utilisable. `ollama ps` montre la répartition CPU/GPU.
 
 ### Brancher Ollama sur OpenCode
 
@@ -104,23 +108,16 @@ Le plus simple, une commande fournie par Ollama qui configure et lance OpenCode 
 ollama launch opencode
 ```
 
-Sinon, config manuelle dans `~/.config/opencode/opencode.json` (utile pour fixer un modèle par défaut) :
+Sinon, rien à déclarer : OpenCode v2 détecte Ollama sur `http://127.0.0.1:11434` et ajoute ses modèles à `/models`. Pour fixer un modèle par défaut, dans `~/.config/opencode/opencode.json` :
 
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
-  "provider": {
-    "ollama": {
-      "npm": "@ai-sdk/openai-compatible",
-      "name": "Ollama",
-      "options": { "baseURL": "http://localhost:11434/v1" },
-      "models": { "qwen3.5:9b": {} }
-    }
-  }
+  "model": "ollama/qwen3.5:9b"
 }
 ```
 
-**Attention contexte** : OpenCode a besoin d'un contexte d'au moins 64k tokens - certains modèles Ollama ont un `num_ctx` par défaut plus court (souvent 4-8k), à augmenter dans le Modelfile du modèle sinon OpenCode peut mal se comporter sur des tâches un peu longues.
+**Attention contexte** : OpenCode a besoin d'un contexte d'au moins 64k tokens, alors qu'Ollama se limite par défaut à 4k sous 24 Go de VRAM, et à 32k entre 24 et 48 Go. L'augmenter au lancement : `OLLAMA_CONTEXT_LENGTH=64000 ollama serve`. Un contexte plus grand consomme plus de VRAM.
 
 ---
 
@@ -128,4 +125,4 @@ Sinon, config manuelle dans `~/.config/opencode/opencode.json` (utile pour fixer
 
 - Plafonner les crédits **par clé API** (pas juste sur le compte) pour éviter une mauvaise surprise si un run part en boucle.
 - Comparer coût ET qualité - un modèle 3x moins cher qui fait la tâche correctement bat souvent le plus gros modèle.
-- `opencode serve` + `opencode run --attach http://localhost:4096 "..."` pour enchaîner plusieurs tests sans repayer le cold-start à chaque run.
+- Pas besoin de lancer `opencode serve` pour enchaîner les tests : OpenCode v2 garde un serveur partagé en arrière-plan. `--standalone` force un serveur isolé.
