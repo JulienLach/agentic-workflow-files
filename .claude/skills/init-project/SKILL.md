@@ -38,7 +38,7 @@ Présenter ensuite le plan (fichiers à créer, dans l'ordre ci-dessous) et atte
 
 ## 4. Tests
 
-- `vitest.config.ts` : un `globalSetup` recrée la base de test depuis `database/database_script.sql` à chaque `npm test`, et la variable `DB_NAME` pointe vers elle (jamais la base de dev). Pas de pool mocké.
+- `vitest.config.ts` : un `globalSetup` recrée la base de test depuis `database/database_script.sql` à chaque `npm test`, et la variable `DB_NAME` pointe vers elle (jamais la base de dev). Pas de pool mocké. `maxWorkers: Math.min(4, os.availableParallelism())` : la suite ne sature pas le PC.
 - Un premier test d'intégration sur `GET /health`, pour prouver que la chaîne tourne. Projet multi-tenant : prévoir dès maintenant les helpers qui créent deux tenants (fixtures), pour les tests d'isolation de chaque future entité.
 
 ## 5. Frontend
@@ -50,7 +50,7 @@ Présenter ensuite le plan (fichiers à créer, dans l'ordre ci-dessous) et atte
 
 ## 6. Outillage du projet
 
-- `.claude/settings.json` : le hook typecheck + lint de la section « Hooks » de l'`AGENTS.md`, avec `-p tsconfig.app.json` côté front. Le tester avec une erreur de type volontaire.
+- `.claude/settings.json` : le hook typecheck + lint de [`hooks.md`](hooks.md) (à côté de ce fichier, à lire avant), avec `-p tsconfig.app.json` côté front. Le tester avec une erreur de type volontaire.
 - `AGENTS.md` du projet, à la racine : squelette avec les 4 sections du README de `agentic-workflow-files` (Vue d'ensemble, Entités principales, Variables d'environnement, Patterns spécifiques), remplies avec les réponses de l'étape 1. Rien des guidelines générales.
 - `.env.example` (noms des variables, aucune valeur secrète) et `.gitignore` (`node_modules/`, `dist/`, `coverage/`, `.env`, `logs/`).
 - `docker-compose.yml` (PostgreSQL + backend + frontend) et un Dockerfile par côté.

@@ -242,7 +242,7 @@ git commit -m "feat(auth): add password reset via email"
 git push -u origin feat/nom-de-la-feature
 ```
 
-> **Envie d'une vraie automatisation ?** La section « Hooks (à configurer par projet) » de `AGENTS.md` documente un hook `PostToolUse` prêt à copier (typecheck backend, typecheck + lint frontend après chaque edit) - déterministe, contrairement à une règle `AGENTS.md` que Claude peut zapper si le contexte est chargé. Un `Stop` en fin de session (rappel de commit) reste à faire au cas par cas. Voir le skill `update-config` pour la mise en place.
+> **Envie d'une vraie automatisation ?** Le fichier [`hooks.md`](./.claude/skills/init-project/hooks.md) du skill `/init-project` documente un hook `PostToolUse` prêt à copier (typecheck backend, typecheck + lint frontend après chaque edit) - déterministe, contrairement à une règle `AGENTS.md` que Claude peut zapper si le contexte est chargé. Un `Stop` en fin de session (rappel de commit) reste à faire au cas par cas. Voir le skill `update-config` pour la mise en place.
 
 ---
 

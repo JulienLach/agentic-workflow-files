@@ -20,7 +20,6 @@
     }
   },
   "language": "french",
-  "effortLevel": "high",
   "tui": "fullscreen",
   "voice": {
     "enabled": true,
