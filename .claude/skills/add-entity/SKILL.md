@@ -55,8 +55,8 @@ Avant de coder, clarifie :
 ### `frontend/src/validators/entityNameSchema.ts`
 - Schéma Zod côté client pour la validation des formulaires
 
-### `frontend/src/interfaces/EntityName.ts`
-- Interface TypeScript pour l'entité
+### `frontend/src/interfaces/`
+- Interface TypeScript pour l'entité, dans le fichier partagé du projet s'il existe (ex. `interfaces.ts`), sinon selon le découpage déjà en place
 
 ### `frontend/src/components/Forms/EntityNameForm.tsx`
 - Formulaire de création/modification

@@ -80,7 +80,6 @@ POUR ALLER PLUS LOIN
 - [Source officielle ou reconnue] -- [URL ou reference exacte]
 
 ================================================================
-* Baked for [X]m [Y]s
 ```
 
 ---

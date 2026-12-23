@@ -42,7 +42,7 @@ Reddit renvoie une erreur 403 en curl : passer par WebSearch. Ne pas utiliser Bu
 
 Classer ensuite par impact pour un dev, puis par score HN. Garder au maximum 12 items dans les sections du cœur, avec 4 par section au plus.
 
-Les items J-2 à J-5 qui passent le filtre, mais qu'une fenêtre de 48 h exclut, vont dans `CETTE SEMAINE` (3 à 5 lignes datées). Ne jamais inclure d'item de plus de 5 jours, sauf comme rappel daté d'une section vide (voir le format).
+Les items de 5 jours au plus qui passent le filtre, mais que la fenêtre exclut, vont dans `CETTE SEMAINE` (3 à 5 lignes datées). Si la fenêtre couvre 5 jours ou plus (ex. 168 h), supprimer cette section : tout est déjà dans le cœur. Ne jamais inclure d'item plus ancien que 5 jours, ou que la fenêtre si elle est plus longue, sauf comme rappel daté d'une section vide (voir le format).
 
 ## Format de sortie (exact)
 

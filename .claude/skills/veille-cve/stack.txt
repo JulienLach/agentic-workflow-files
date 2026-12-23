@@ -5,6 +5,7 @@
 # Préfixe "kev:" = techno à gros volume de CVE mineures : remontée seulement si exploitée (KEV) ou alerte CERT-FR.
 # Lignes "npm:" = noms EXACTS de paquets (dépendances directes), matchés sur les advisories GitHub (npm).
 # Les versions en commentaire servent à Claude pour dire si je suis concerné.
+# Serveur : VPS Guardius ÉTEINT depuis le 2026-12-14, aucune prod. Les mentions « VPS » décrivent l'ancienne config ; mettre cette ligne à jour au prochain serveur.
 
 # Runtime et serveurs (images Docker en prod)
 Node.js|nodejs|nodejs:node.js             # node:26-alpine (Guardius), node:24-alpine (Audit)
@@ -20,7 +21,6 @@ Fedora                                    # poste de dev
 
 # Conteneurs et CI/CD
 Docker|containerd|runc|BuildKit           # Docker Compose sur le VPS, images sur GHCR
-Ofelia                                    # mcuadros/ofelia:0.3.22 (cron Guardius)
 GitHub Actions                            # CI/CD + GitHub Pages (julienlach.ovh)
 
 # Outils du quotidien
