@@ -52,7 +52,7 @@ agentic-workflow-files/
 ├── .claude/                         ← backup de ~/.claude/ (scope utilisateur Claude Code)
 │   ├── AGENTS.md                    ← Guidelines de dev communes à tous les projets (stack, conventions, sécurité, git)
 │   ├── CLAUDE.md                    ← Import `@AGENTS.md`
-│   ├── settings.json                ← Permissions MCP (Context7) + plugins activés (Context7, Playwright, Usage Pulse, Obsidian skills)
+│   ├── settings.json                ← Permissions MCP (Context7) + plugins activés (Context7, Playwright, Obsidian skills)
 │   ├── agents/
 │   │   ├── obsidian-expert.md       ← Agent custom : expertise Obsidian (notes, plugins, templates)
 │   │   └── deep-review.md           ← Agent orchestrateur : revue de code en 3 passes parallèles (sécu/perf/tests)
@@ -144,21 +144,6 @@ Plugin officiel Anthropic (marketplace `claude-plugins-official`, même source q
 ```bash
 claude plugin install playwright@claude-plugins-official
 ```
-
----
-
-#### Usage Pulse (ex-Claude Pulse)
-
-Statusline personnalisable (thèmes, couleurs, animations, coût de session en temps réel) - pas lié au workflow de dev, juste du confort d'affichage dans le terminal.
-
-Installé depuis le dépôt de l'auteur ([NoobyGains/usage-pulse](https://github.com/NoobyGains/usage-pulse)). Le plugin et sa marketplace s'appellent `usage-pulse` depuis octobre 2026 : `usage-pulse@claude-pulse` ne s'installe plus sur une machine neuve.
-
-```bash
-claude plugin marketplace add NoobyGains/usage-pulse
-claude plugin install usage-pulse@usage-pulse
-```
-
-Puis lancer `/usage-pulse:setup` dans Claude Code : un plugin ne peut pas déclarer de statusline lui-même, cette commande l'écrit dans `~/.claude/settings.json`.
 
 ---
 

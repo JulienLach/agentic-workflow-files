@@ -9,16 +9,9 @@
   "enabledPlugins": {
     "context7@claude-plugins-official": true,
     "obsidian@obsidian-skills": true,
-    "playwright@claude-plugins-official": true,
-    "usage-pulse@usage-pulse": true
+    "playwright@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
-    "usage-pulse": {
-      "source": {
-        "source": "github",
-        "repo": "NoobyGains/usage-pulse"
-      }
-    },
     "obsidian-skills": {
       "source": {
         "source": "github",
