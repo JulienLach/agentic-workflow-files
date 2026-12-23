@@ -195,7 +195,7 @@ Standard ouvert créé par Anthropic pour connecter un LLM à des sources de don
 
 ### Skills, plugins et subagents
 
-- **Skill** : un dossier `<nom>/SKILL.md` d'instructions réutilisables, invocable à la demande (`/nom-du-skill`) - un prompt structuré et versionné plutôt qu'à réécrire à chaque fois. Le format **Agent Skills** est un standard ouvert, confié à l'Agentic AI Foundation en octobre 2026. Ex. `/stack-review`, `/debug` dans ce repo.
+- **Skill** : un dossier `<nom>/SKILL.md` d'instructions réutilisables, invocable à la demande (`/nom-du-skill`) - un prompt structuré et versionné plutôt qu'à réécrire à chaque fois. Le format **Agent Skills** est un standard ouvert, confié à l'Agentic AI Foundation en octobre 2026. Ex. `/security-audit`, `/debug` dans ce repo.
 - **Plugin** : un bundle complet (skills + MCP + hooks) packagé et installable en une commande.
 - **Subagent** : une instance séparée du modèle, avec son propre contexte, ses propres outils et parfois son propre modèle, lancée par l'agent principal pour isoler ou paralléliser une tâche. Ex. `obsidian-expert` dans ce repo.
 - **Hook** : une commande shell déclenchée **automatiquement** par le harnais en réaction à un événement précis (avant/après un appel d'outil, fin de session...) - de l'automatisation "dure", pas pilotée par une décision du modèle.
@@ -266,7 +266,7 @@ Un premier LLM (ou une règle plus simple) classe la requête entrante et la dir
 Une tâche est éclatée en plusieurs appels LLM **indépendants et connus à l'avance**, exécutés simultanément, puis agrégés - soit pour la vitesse (*sectioning* : chaque LLM traite une portion différente de la tâche), soit pour la fiabilité (*voting* : plusieurs tentatives indépendantes sur la même question, dont on retient la réponse majoritaire ou la meilleure).
 
 - Différence avec Orchestrator-Workers : ici, le nombre de branches et leur contenu sont **fixés avant de lancer les LLM** - pas de décision dynamique en cours de route.
-- Dans ce repo : l'agent `deep-review` correspond au sectioning - trois workers indépendants (sécurité, performance, tests), lancés en parallèle dans un seul message, chacun sur un angle connu à l'avance.
+- Exemple de sectioning : une revue de code confiée à trois workers indépendants (sécurité, performance, tests), lancés en parallèle, chacun sur un angle connu à l'avance.
 
 ### Orchestrator-Workers
 
@@ -277,7 +277,7 @@ Un agent central (l'orchestrateur) découpe une tâche volumineuse et distribue 
 
 Ce pattern se décline à **deux niveaux** selon ce qu'on orchestre :
 
-**Niveau 1 - un agent orchestrateur, à l'intérieur d'un seul harnais.** L'agent principal, ou un subagent dédié écrit dans `.claude/agents/<nom>.md`, découpe la tâche et lance plusieurs subagents (chacun dans son contexte isolé) puis fusionne leurs retours. Chaque subagent peut tourner sur un **modèle différent** de l'orchestrateur : un petit modèle rapide et pas cher (Haiku) pour les workers de recherche/lecture, un gros modèle (Opus) pour l'orchestrateur qui planifie et synthétise. Utile quand la même orchestration revient souvent - pour un one-shot, l'agent principal sait déjà orchestrer à la volée, inutile d'écrire un fichier. Exemple concret d'agent orchestrateur dans le [`README.md`](./README.md#agent-orchestrateur).
+**Niveau 1 - un agent orchestrateur, à l'intérieur d'un seul harnais.** L'agent principal, ou un subagent dédié écrit dans `.claude/agents/<nom>.md`, découpe la tâche et lance plusieurs subagents (chacun dans son contexte isolé) puis fusionne leurs retours. Chaque subagent peut tourner sur un **modèle différent** de l'orchestrateur : un petit modèle rapide et pas cher (Haiku) pour les workers de recherche/lecture, un gros modèle (Opus) pour l'orchestrateur qui planifie et synthétise. Utile quand la même orchestration revient souvent - pour un one-shot, l'agent principal sait déjà orchestrer à la volée, inutile d'écrire un fichier.
 
 **Niveau 2 - un logiciel qui chapeaute plusieurs harnais.** Un cran au-dessus : au lieu de subagents du même harnais, on fait collaborer plusieurs **harnais complets et différents** (Claude Code + Codex + OpenCode + Pi...), chacun avec son modèle et ses forces. Un logiciel dédié - une "ADE", agent development environment, comme **Orca** (Stably AI, MIT, gratuit, tu utilises tes propres abonnements) - lance chaque agent dans un **worktree git isolé**, route les tâches, affiche tout au même endroit et te prévient (ex. sur ton téléphone) quand un agent a besoin d'une décision. Le code ne transite pas par les serveurs d'Orca. Cf. section 8.
 
@@ -285,7 +285,7 @@ Ce pattern se décline à **deux niveaux** selon ce qu'on orchestre :
 
 L'agent relit et critique sa propre sortie avant de la considérer terminée, plutôt que de s'arrêter à la première génération - un cycle "génère → critique → corrige" répété jusqu'à un résultat satisfaisant. **Evaluator-Optimizer** en est la version la plus structurée : deux rôles explicitement **séparés** - un LLM **générateur** produit une solution, un LLM **évaluateur** distinct la juge et soit l'accepte, soit la rejette avec un feedback précis qui relance une nouvelle tentative du générateur, en boucle jusqu'à acceptation. Séparer les rôles (plutôt qu'un seul LLM qui se relit lui-même) réduit le risque de complaisance envers sa propre sortie.
 
-- Dans ce repo : la règle « Vérifier avant d'affirmer » de l'`AGENTS.md` global applique la reflection "simple" (l'agent vérifie lui-même son travail avec le typecheck, les tests ou l'app) ; `deep-review` sépare les rôles comme l'Evaluator-Optimizer (code écrit par un agent, revu par d'autres), mais sans boucle automatique : c'est l'utilisateur qui relance après correction.
+- Dans ce repo : la règle « Vérifier avant d'affirmer » de l'`AGENTS.md` global applique la reflection "simple" (l'agent vérifie lui-même son travail avec le typecheck, les tests ou l'app) ; lancer `/code-review` après l'implémentation se rapproche de l'Evaluator-Optimizer (une passe dédiée juge le code produit), mais sans boucle automatique : c'est l'utilisateur qui relance après correction.
 - Même principe hors contexte agentique : le **LLM-as-judge** (section 5) utilise aussi un modèle évaluateur distinct pour noter la sortie d'un autre.
 
 ### Planning

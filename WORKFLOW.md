@@ -37,8 +37,8 @@ flowchart TD
             CONTEXTE["AGENTS.md global + projet<br/>context window"]
             PLUGINS["Plugins<br/>Context7, Obsidian skills, Playwright"]
             CANVAS["Étape 0 : schémas<br/>canvas Obsidian, Mermaid, draw.io"]
-            SKILLS["Skills<br/>/prep, /prep-check, /stack-review, /debug, /veille-cve..."]
-            SUBAGENTS["Agents<br/>Plan, obsidian-expert, deep-review"]
+            SKILLS["Skills<br/>/prep, /prep-check, /security-audit, /debug, /veille-cve..."]
+            SUBAGENTS["Agents<br/>Plan, obsidian-expert"]
             MODES["Modes de prompt<br/>agentique standard, pédagogique (sur demande)"]
 
             CONTEXTE ~~~ PLUGINS ~~~ CANVAS ~~~ SKILLS ~~~ SUBAGENTS ~~~ MODES
@@ -182,12 +182,11 @@ Une fois la tâche identifiée et lancée dans Orca, tout se joue dans Claude Co
 
 - **Fichiers de contexte** (`AGENTS.md` global + `AGENTS.md` du projet) → chargés automatiquement dans la **context window** de la session, avant toute implémentation. La config globale (`~/.claude/` : `AGENTS.md`, skills, agents) est sauvegardée dans ce repo, cloné une fois par machine.
 - **Plugins** → `Context7` (doc à jour des librairies), `Obsidian skills` (lecture/écriture du vault, voir Vue d'ensemble) et **Playwright** (MCP, navigateur headless scriptable - voir étape 4 pour la vérification des changements UI).
-- **Skills** (`.claude/skills/<nom>/SKILL.md`) → invoqués à la demande selon le besoin, liste complète dans [Skills disponibles du `README.md`](./README.md#skills-disponibles). Le skill de revue de ce repo est `/stack-review` - à ne pas confondre avec `/code-review`, le skill **natif** de Claude Code (revue de diff générique, voir plus bas). Côté veille : `/veille-cve` (failles de la stack) et `/ai-news` (actualité IA).
+- **Skills** (`.claude/skills/<nom>/SKILL.md`) → invoqués à la demande selon le besoin, liste complète dans [Skills disponibles du `README.md`](./README.md#skills-disponibles). La revue de code passe par `/code-review`, le skill **natif** de Claude Code (voir étape 7) ; `/security-audit` couvre le code sensible. Côté veille : `/veille-cve` (failles de la stack) et `/ai-news` (actualité IA).
 
 - **Agents personnalisés** (`.claude/agents/*.md`) → subagents avec instructions et outils dédiés, invocables via l'outil `Agent` ou automatiquement selon leur description :
     - `Plan` - agent intégré à Claude Code pour concevoir des plans d'implémentation.
     - `obsidian-expert` - agent custom inclus dans ce repo (`.claude/agents/obsidian-expert.md`), voir la section « Agents personnalisés » du `README.md`.
-    - `deep-review` - agent orchestrateur inclus dans ce repo : revue en trois passes parallèles (sécurité, performance, tests), voir étape 7.
 
 Deux **modes d'interaction** viennent s'ajouter par-dessus - ce ne sont pas des agents séparés, juste la façon dont la demande est formulée dans le prompt :
 
@@ -267,7 +266,7 @@ EOF
 
 Pas de reviewer tiers humain sur ce workflow : **c'est le développeur qui fait la revue lui-même**, assisté par Claude Code, avant de merger. Ne pas sauter cette étape sous prétexte d'être seul sur le projet - c'est justement ce qui remplace la revue par les pairs.
 
-1. Lancer une revue automatisée sur la branche de la PR : `/code-review` (skill natif Claude Code - bugs, cohérence, sécurité). Avant un merge sensible, `deep-review` ajoute trois passes parallèles (sécurité, performance, tests).
+1. Lancer une revue automatisée sur la branche de la PR : `/code-review` (skill natif Claude Code - bugs, cohérence, sécurité). Avant un merge sensible (auth, paiement, données personnelles), ajouter `/security-audit` sur les fichiers concernés.
 2. Traiter les findings : corriger ce qui est bloquant, committer les corrections (nouveau commit, toujours Conventional Commits - pas d'amend sur un commit déjà pushé sans raison explicite).
 3. Relire soi-même le diff final (`gh pr diff` ou l'interface GitHub) avant de merger.
 4. Merger :
@@ -305,5 +304,5 @@ Ne pas oublier cette dernière étape - c'est elle qui garde le vault Obsidian c
 | 4     | Repo de code                 | Préparer si complexe (`/prep`→`/prep-check`→plan), créer une branche, implémenter, tester                |
 | 5     | Repo de code                 | Commit (manuel ou via prompt Claude, Conventional Commits, anglais, sans `Co-Authored-By`) + push       |
 | 6     | GitHub (`gh` CLI)            | `gh pr create`                                                                                          |
-| 7     | Repo de code / GitHub        | Revue solo dev (`/code-review`, `deep-review` si sensible) puis `gh pr merge`                           |
+| 7     | Repo de code / GitHub        | Revue solo dev (`/code-review`, `/security-audit` si sensible) puis `gh pr merge`                           |
 | 8     | Vault Obsidian               | Cocher la tâche `- [x] ... ✅ date`, passer le sprint en `statut: terminé` à sa clôture                 |

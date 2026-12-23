@@ -21,7 +21,6 @@ Ce repo est la **sauvegarde versionnée** de la config en scope utilisateur de p
     - [Context7 - documentation des librairies en temps réel](#context7---documentation-des-librairies-en-temps-réel)
     - [Obsidian skills - gestion des notes de projet](#obsidian-skills---gestion-des-notes-de-projet)
     - [Agents personnalisés](#agents-personnalisés)
-    - [Agent orchestrateur](#agent-orchestrateur)
 - [Design - maquette client avant le code](#design---maquette-client-avant-le-code)
 - [Workflow bout-en-bout : Sprint Obsidian → Code → PR GitHub](#workflow-bout-en-bout--sprint-obsidian--code--pr-github)
 - [Écrire l'AGENTS.md d'un projet](#écrire-lagentsmd-dun-projet)
@@ -54,13 +53,12 @@ agentic-workflow-files/
 │   ├── CLAUDE.md                    ← Import `@AGENTS.md`
 │   ├── settings.json                ← Permissions MCP (Context7) + plugins activés (Context7, Playwright, Obsidian skills)
 │   ├── agents/
-│   │   ├── obsidian-expert.md       ← Agent custom : expertise Obsidian (notes, plugins, templates)
-│   │   └── deep-review.md           ← Agent orchestrateur : revue de code en 3 passes parallèles (sécu/perf/tests)
+│   │   └── obsidian-expert.md       ← Agent custom : expertise Obsidian (notes, plugins, templates)
 │   └── skills/                      ← un sous-dossier par skill, `<nom>/SKILL.md` (format standard, aucun fichier plat) :
-│                                       stack-review, debug, refactor, add-entity, write-tests,
-│                                       security-audit, prep, prep-check, roast, competitor-benchmark,
+│                                       debug, refactor, add-entity, write-tests,
+│                                       security-audit, prep, prep-check, competitor-benchmark,
 │                                       ai-news, veille-cve, learn, init-project
-│                                       - 11 d'entre eux ont une suite `evals/` (voir Évaluer un skill, plus bas)
+│                                       - 9 d'entre eux ont une suite `evals/` (voir Évaluer un skill, plus bas)
 │                                       (détail de chaque commande dans Skills disponibles, plus bas)
 └── .opencode/                       ← backup de ~/.config/opencode/ (scope utilisateur OpenCode)
     ├── AGENTS.md                    ← symlink vers ../.claude/AGENTS.md (un seul fichier, agnostique du harnais)
@@ -131,7 +129,7 @@ Pour ce que sont ces mécanismes conceptuellement, voir [`CONCEPTS-IA.md`](./CON
 | **Invoquer**  | `/nom-du-skill`         | Automatique ou à la demande | `/nom-du-plugin:commande` | Automatique ou via l'outil `Agent` |
 | **Installer** | Copier le dossier du skill | `claude mcp add`            | `claude plugin install`   | Copier le fichier `.md`            |
 
-> Ce repo fournit des **skills** et deux **agents custom** (`obsidian-expert`, `deep-review`). Context7 et les autres plugins s'installent séparément.
+> Ce repo fournit des **skills** et un **agent custom** (`obsidian-expert`). Context7 et les autres plugins s'installent séparément.
 
 ---
 
@@ -230,39 +228,12 @@ Concept et structure de fichier détaillés dans [`CONCEPTS-IA.md`](./CONCEPTS-I
 | Agent             | Rôle                                                                                                           |
 | ----------------- | -------------------------------------------------------------------------------------------------------------- |
 | `obsidian-expert` | Expert Obsidian : notes structurées, vues Bases (natif), plugins (Tasks, Advanced Canvas...), templates, organisation du vault |
-| `deep-review`     | Orchestrateur de revue de code : délègue 3 passes parallèles (sécurité, perf, tests) à des workers puis synthétise. Voir [Agent orchestrateur](#agent-orchestrateur). |
 
 > Le champ `memory: user` dans le frontmatter (utilisé par `obsidian-expert`) active une mémoire persistante propre à l'agent (dans `~/.claude/agent-memory/<nom-agent>/`), distincte de la mémoire de la session principale - une particularité Claude Code non couverte dans le glossaire général.
 
 **Vs les skills `obsidian:*`** : les skills sont la mécanique (lire/écrire le vault via le CLI) ; l'agent est le jugement + la mémoire persistante propre au vault (conventions, structure) au-dessus, dans un contexte isolé.
 
 **Invoquer** : auto (Claude route si la tâche correspond) ou explicite - *"utilise l'agent obsidian-expert pour..."* force l'agent plutôt qu'un skill.
-
-### Agent orchestrateur
-
-Un agent peut en piloter d'autres : il reçoit une tâche large, la découpe, lance plusieurs subagents (éventuellement chacun sur un modèle différent), puis fusionne leurs retours en une seule réponse. C'est le pattern [Orchestrator-Workers](./CONCEPTS-IA.md#orchestrator-workers). À réserver à une orchestration **récurrente** - pour un besoin ponctuel, l'agent principal sait déjà orchestrer à la volée sans qu'on écrive de fichier.
-
-Ce repo fournit **`deep-review`** ([`.claude/agents/deep-review.md`](./.claude/agents/deep-review.md)) : sur un diff / une PR / un fichier, il lance **trois workers `general-purpose` en parallèle** (sécurité OWASP, performance, couverture de tests), attend leurs retours, puis rend une seule liste `chemin:ligne - problème - correctif` classée par sévérité. Invoquer : *"deep-review sur cette PR"*, ou avant un merge sensible.
-
-Points clés de ce genre d'agent :
-
-- **`tools: Agent, ...` obligatoire dans le frontmatter** - sans l'outil `Agent`, l'orchestrateur ne peut pas lancer de workers. Claude Code autorise l'imbrication jusqu'à 3 niveaux sous la session principale (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`).
-- **Modèles différenciés** : `model: opus` sur l'orchestrateur qui planifie et synthétise ; les workers tournent sur le modèle hérité, ou un modèle plus léger (Haiku) passé à l'outil `Agent` pour réduire le coût des passes de lecture.
-- **Lecture seule** : pas de `Write`/`Edit`, l'agent propose des correctifs, il ne les applique pas.
-- Un cran au-dessus (plusieurs harnais différents en parallèle, pas juste des subagents du même harnais) : **Orca**, voir [`CONCEPTS-IA.md`](./CONCEPTS-IA.md#8-panorama-des-outils).
-
-**Tester `deep-review`** : dans une nouvelle session, sur une branche avec un petit diff (l'orchestrateur tourne sur Opus et les workers en héritent par défaut) :
-
-```
-@"deep-review (agent)" deep-review sur le diff de la branche courante
-```
-
-Le test est réussi si :
-
-1. Trois workers partent : sécurité, performance et tests.
-2. La réponse est une seule synthèse, avec un verdict et des lignes `chemin:ligne - problème - correctif`.
-3. Chaque finding pointe vers du code réel : en vérifier deux ou trois.
-4. `git status` ne montre aucun fichier modifié.
 
 ---
 
@@ -321,9 +292,10 @@ Les guidelines générales (stack, conventions, sécurité, git...) n'ont pas à
 
 ## Skills disponibles
 
+Pas de skill de revue générale : `/code-review`, natif dans Claude Code, s'en charge et applique les règles des `AGENTS.md`. `/security-audit` le complète sur le code sensible.
+
 | Commande          | Description                                                                            |
 | ----------------- | -------------------------------------------------------------------------------------- |
-| `/stack-review`   | Revue de code : sécurité, qualité, architecture, performance (checklist propre à ce repo - distinct du `/code-review` natif) |
 | `/debug`          | Débogage structuré : localisation → hypothèses → correction → prévention               |
 | `/refactor`       | Refacto sécurisé : plan avant action, vérification que le comportement ne change pas   |
 | `/add-entity`     | Création d'une entité full-stack avec checklist complète                               |
@@ -331,7 +303,6 @@ Les guidelines générales (stack, conventions, sécurité, git...) n'ont pas à
 | `/security-audit` | Audit de sécurité OWASP Top 10:2025 : injection, auth, IDOR, supply chain, erreurs     |
 | `/prep`           | Prépare une tâche complexe (doc, remise en question, angles morts) avant le plan       |
 | `/prep-check`     | Vérifie que `/prep` est complet avant d'entrer en mode plan                            |
-| `/roast`          | Revue de code sans complaisance, façon senior - au-delà de la checklist `/stack-review` |
 | `/ai-news`        | Veille IA quotidienne orientée dev : IA locale et inférence, harnais et agents de code, modèles frontier/API, sécurité des outils LLM |
 | `/veille-cve`     | CVE des 72 h filtrées sur ma stack (`stack.txt`) : NVD confirmé par CVE.org, exploitation CISA KEV + ENISA EUVD, tri EPSS, GHSA npm, CERT-FR |
 | `/competitor-benchmark` | Benchmark d'une app concurrente (URL) : inventaire de ses features vs celles du projet |
@@ -343,14 +314,12 @@ Les guidelines générales (stack, conventions, sécurité, git...) n'ont pas à
 Dans Claude Code, utilise les skills avec `/nom-du-skill` suivi du contexte :
 
 ```
-/stack-review backend/routes/user.routes.ts
 /debug La liste des utilisateurs ne se charge plus après le login
 /add-entity une entité "department" avec nom, description et un responsable (FK vers users)
 /write-tests backend/services/user.services.ts
 /security-audit backend/routes/auth.routes.ts
 /prep Ajouter un système de notifications temps réel pour les demandes de congé
 /prep-check Ajouter un système de notifications temps réel pour les demandes de congé
-/roast backend/services/leaveRequest.services.ts
 /competitor-benchmark https://app-concurrente.com
 /learn les principes SOLID
 /init-project une app de réservation de salles pour PME, données isolées par entreprise
@@ -359,7 +328,7 @@ Dans Claude Code, utilise les skills avec `/nom-du-skill` suivi du contexte :
 
 ### Évaluer un skill (`claude plugin eval`)
 
-11 des skills ci-dessus ont une suite d'éval sous `evals/` (`prompt.md` + `graders/criteria.md`) - un cas de test qui compare la réponse **avec** le skill vs **sans** (baseline), noté par un juge LLM. Sert à vérifier qu'une modif d'un skill l'améliore plutôt que de le casser, avant de la committer :
+9 des skills ci-dessus ont une suite d'éval sous `evals/` (`prompt.md` + `graders/criteria.md`) - un cas de test qui compare la réponse **avec** le skill vs **sans** (baseline), noté par un juge LLM. Sert à vérifier qu'une modif d'un skill l'améliore plutôt que de le casser, avant de la committer :
 
 ```bash
 cd .claude/skills/<nom-du-skill>
