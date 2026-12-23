@@ -19,6 +19,7 @@ Avant de coder, clarifie :
 ## 2. Base de données
 
 - Écrire le script de migration SQL dans `backend/updates/`
+- Reporter le même changement dans le script SQL de création (base neuve), cf. « Migrations » de l'`AGENTS.md` global
 - La migration doit être **idempotente** (`CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`)
 - Penser aux index sur les colonnes fréquemment filtrées (clés étrangères, colonnes de filtrage)
 

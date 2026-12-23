@@ -88,7 +88,7 @@ POUR ALLER PLUS LOIN
 ## REGLES DE STYLE
 
 - Stack par defaut de l'utilisateur : TypeScript / Node.js / React. Sauf si le sujet du cours porte explicitement sur un autre langage (ex: cours demande sur Python, Go, Rust...), TOUS les exemples de code doivent etre ecrits en TypeScript (utiliser React/JSX si le concept est specifiquement front-end, sinon du TypeScript Node.js simple). Ne jamais utiliser Python par defaut.
-- Francais pour tout le texte, termes techniques en anglais conserves tels quels (pas de traduction forcee qui sonne faux).
+- Français avec tous ses accents, y compris dans les titres du gabarit ci-dessus (« ÉTAPE », « À RETENIR »), termes techniques en anglais conserves tels quels (pas de traduction forcee qui sonne faux).
 - Phrases courtes, sujet-verbe-complement. Pas de remplissage.
 - Ton pedagogique et direct, comme un mentor qui explique a un pair -- pas un ton scolaire ni familier.
 - Zero jargon marketing ("revolutionnaire", "game-changer"). Zero superlatif inutile.

@@ -10,7 +10,7 @@ description: Rédige des tests unitaires et d'intégration avec Vitest. Utiliser
 Avant d'écrire les tests, identifie :
 - Le type de code à tester : service / data model / route Express / composant React / utilitaire
 - Les cas nominaux (happy path) et les cas d'erreur à couvrir
-- Les dépendances externes à isoler (base de données, services tiers, etc.)
+- Les dépendances externes à isoler (services tiers, appels HTTP) - pas la base de données, cf. tests d'intégration
 - Les fichiers de test existants à consulter pour respecter les conventions du projet
 
 ## 2. Stratégie de test

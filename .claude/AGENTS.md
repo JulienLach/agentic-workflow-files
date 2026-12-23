@@ -220,14 +220,6 @@ Règles de base à respecter dans toutes les classes (`backend/data/`, mais auss
 
 **KISS** - Code simple et lisible plutôt que code astucieux. Éviter la sur-ingénierie. Principe de moindre surprise.
 
-**SOLID** :
-
-- **S** - Une seule responsabilité par fonction/classe
-- **O** - Ouvert à l'extension, fermé à la modification
-- **L** - Les classes dérivées remplacent les classes de base
-- **I** - Interfaces spécifiques plutôt que générales
-- **D** - Dépendre des abstractions, pas des implémentations
-
 **SOLID est une direction, pas une règle à satisfaire à 100 %.** En cas de conflit, KISS et YAGNI priment : pas d'injection de dépendance, d'interface ou de couche que le style du projet n'utilise pas déjà. On garde une abstraction seulement quand une contrainte réelle l'impose (sécurité, fonctionnalité produit, changement probable), et on dit laquelle.
 
 **YAGNI** - N'implémenter que ce qui est nécessaire maintenant. Pas de fonctionnalités "au cas où".
@@ -323,7 +315,7 @@ Les hooks vivent dans le `.claude/settings.json` **du projet** (jamais ici : ils
 
 ## Documentation avec Context7
 
-Toujours utiliser le MCP **Context7** pour consulter la documentation à jour des librairies et frameworks (Express, React, Zod, Vitest, pg, etc.) avant d'implémenter ou de répondre à une question sur une API spécifique.
+Consulter le MCP **Context7** avant d'écrire du code ou de répondre quand le résultat dépend d'une API de lib que le projet n'utilise pas encore, d'une montée de version ou d'un comportement non vérifié : la connaissance du modèle peut être périmée. Inutile pour une modification qui ne reprend que des API déjà utilisées dans le code voisin.
 
 ---
 

@@ -5,7 +5,7 @@ description: Prépare une tâche complexe avant de passer en mode plan. Utiliser
 
 Prépare la tâche suivante avant tout plan ou toute ligne de code : $ARGUMENTS
 
-Ne passe en mode plan qu'une fois les 5 étapes suivantes traitées.
+Ne passe en mode plan qu'une fois les étapes 1 à 6 traitées et `/prep-check` validé.
 
 ## 1. Doc
 
@@ -21,9 +21,9 @@ Ne prends pas la doc ou le besoin au premier degré. Pour chaque hypothèse :
 - Qu'est-ce qui pourrait être mal compris ou incomplet ?
 - Si un point reste ambigu, pose la question à l'utilisateur - ne pas avancer sur une supposition non confirmée.
 
-## 3. Réflexion étape par étape
+## 3. Options et choix
 
-Avant de proposer quoi que ce soit : réfléchis étape par étape (*think step-by-step*), jusqu'à avoir couvert le problème en entier. Ne t'arrête pas à la première solution qui marche - liste les options si plusieurs approches sont valables, et justifie celle retenue.
+Si plusieurs approches sont valables, liste-les et justifie celle retenue au regard du besoin et des angles morts de l'étape 4.
 
 ## 4. Angles morts (obligatoire)
 

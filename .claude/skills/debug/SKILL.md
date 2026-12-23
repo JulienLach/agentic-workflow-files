@@ -51,5 +51,5 @@ Trace le flux d'exécution selon l'architecture :
 
 - Ton pédagogique : explique les concepts si nécessaire pour que l'utilisateur comprenne
 - Toujours indiquer **fichier + ligne** pour chaque élément mentionné
-- Si tu as besoin de voir du code ou des logs supplémentaires, **demande-les explicitement** avant de conclure
-- Ne propose pas de solution si tu n'as pas suffisamment d'informations
+- Va chercher toi-même le code, les logs et les données accessibles ; ne demande à l'utilisateur que ce que tu ne peux pas obtenir (accès, reproduction sur son poste)
+- Si la cause n'est pas confirmée, dis-le, avec l'hypothèse la plus probable et la vérification qui la trancherait

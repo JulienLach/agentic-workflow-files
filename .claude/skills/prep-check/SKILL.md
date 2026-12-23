@@ -10,7 +10,7 @@ Réponds point par point, par oui/non + preuve concrète (ce qui a été fait), 
 - [ ] **SPEC.md** : le fichier existe à la racine et reflète bien la tâche courante (pas un reste d'une tâche précédente)
 - [ ] **Doc** : la doc des libs et le code existant pertinent ont été consultés - pas juste supposés connus
 - [ ] **Remise en question** : les hypothèses ambiguës ont été confirmées avec l'utilisateur, pas devinées
-- [ ] **Réflexion complète** : le problème a été réfléchi étape par étape jusqu'au bout, pas arrêté à la première solution qui marche
+- [ ] **Options comparées** : les approches valables ont été listées et celle retenue est justifiée
 - [ ] **Prod / edge cases / limits** : explicitement considérés, pas seulement le chemin heureux
 - [ ] **Sécurité** : auth, IDOR, injection, exposition de données - considérés si applicable
 - [ ] **Réversibilité** : si ça touche des données, le rollback est identifié
