@@ -252,7 +252,7 @@ Le pattern le plus fondamental : l'agent alterne explicitement entre **raisonner
 Décomposer une tâche en une **séquence fixe d'étapes** : la sortie d'un LLM devient l'entrée du suivant, avec parfois un point de contrôle ("gate") qui valide la sortie intermédiaire avant de continuer - plutôt que de laisser filer une erreur vers l'étape suivante.
 
 - Différence avec Orchestrator-Workers (plus bas) : le nombre et l'ordre des étapes sont **fixés à l'avance**, pas décidés dynamiquement par l'agent.
-- Dans ce repo : le cycle `superpowers:test-driven-development` (écrire un test qui échoue → **vérifier qu'il échoue pour la bonne raison** → écrire le code minimal → **vérifier qu'il passe**) est une chaîne à gates - chaque étape doit être validée avant de passer à la suivante, exactement le rôle du bloc *GATE* de ce type de schéma.
+- Dans ce repo : `/prep` → `/prep-check` → mode plan est une chaîne à gates - `/prep-check` vérifie chaque point de la préparation (doc, cas limites, sécurité, réversibilité) et bloque le passage en mode plan s'il en manque un, exactement le rôle du bloc *GATE* de ce type de schéma.
 
 ### Routing
 
@@ -266,13 +266,13 @@ Un premier LLM (ou une règle plus simple) classe la requête entrante et la dir
 Une tâche est éclatée en plusieurs appels LLM **indépendants et connus à l'avance**, exécutés simultanément, puis agrégés - soit pour la vitesse (*sectioning* : chaque LLM traite une portion différente de la tâche), soit pour la fiabilité (*voting* : plusieurs tentatives indépendantes sur la même question, dont on retient la réponse majoritaire ou la meilleure).
 
 - Différence avec Orchestrator-Workers : ici, le nombre de branches et leur contenu sont **fixés avant de lancer les LLM** - pas de décision dynamique en cours de route.
-- Dans ce repo : `superpowers:dispatching-parallel-agents` correspond au sectioning - plusieurs subagents indépendants, lancés en parallèle dans un seul message, chacun sur une portion de la tâche connue à l'avance (voir aussi la règle "un seul message, plusieurs appels d'outils indépendants" côté harnais).
+- Dans ce repo : l'agent `deep-review` correspond au sectioning - trois workers indépendants (sécurité, performance, tests), lancés en parallèle dans un seul message, chacun sur un angle connu à l'avance.
 
 ### Orchestrator-Workers
 
 Un agent central (l'orchestrateur) découpe une tâche volumineuse et distribue les morceaux à des **subagents spécialisés** (workers) qui travaillent en parallèle ou isolément, puis synthétise leurs résultats - mais contrairement à Parallelization, c'est l'orchestrateur qui **décide dynamiquement**, en fonction de la requête reçue, combien de sous-tâches créer et lesquelles.
 
-- Dans ce repo : `superpowers:subagent-driven-development` implémente directement ce pattern - l'agent principal utilise l'outil `Agent` (section 2) pour lancer des subagents (`Explore`, `general-purpose`...) sur des sous-tâches décidées au fil de l'eau, et protège son propre contexte en ne récupérant que leur synthèse finale plutôt que tous leurs résultats intermédiaires.
+- Dans ce repo : l'agent principal applique ce pattern avec l'outil `Agent` (section 2) : il lance des subagents (`Explore`, `general-purpose`...) sur des sous-tâches décidées au fil de l'eau, et protège son propre contexte en ne récupérant que leur synthèse finale plutôt que tous leurs résultats intermédiaires.
 - Côté frameworks dédiés : LangChain, CrewAI, Microsoft Agent Framework (section 8, "Orchestration multi-agents") formalisent ce pattern comme brique de base.
 
 Ce pattern se décline à **deux niveaux** selon ce qu'on orchestre :
@@ -285,14 +285,14 @@ Ce pattern se décline à **deux niveaux** selon ce qu'on orchestre :
 
 L'agent relit et critique sa propre sortie avant de la considérer terminée, plutôt que de s'arrêter à la première génération - un cycle "génère → critique → corrige" répété jusqu'à un résultat satisfaisant. **Evaluator-Optimizer** en est la version la plus structurée : deux rôles explicitement **séparés** - un LLM **générateur** produit une solution, un LLM **évaluateur** distinct la juge et soit l'accepte, soit la rejette avec un feedback précis qui relance une nouvelle tentative du générateur, en boucle jusqu'à acceptation. Séparer les rôles (plutôt qu'un seul LLM qui se relit lui-même) réduit le risque de complaisance envers sa propre sortie.
 
-- Dans ce repo : `superpowers:verification-before-completion` applique la reflection "simple" (l'agent vérifie lui-même son travail) ; `superpowers:requesting-code-review` / `receiving-code-review` implémentent l'Evaluator-Optimizer avec des rôles séparés (code écrit par un agent, revu par un autre) et une boucle accepter/rejeter-avec-feedback.
+- Dans ce repo : la règle « Vérifier avant d'affirmer » de l'`AGENTS.md` global applique la reflection "simple" (l'agent vérifie lui-même son travail avec le typecheck, les tests ou l'app) ; `deep-review` sépare les rôles comme l'Evaluator-Optimizer (code écrit par un agent, revu par d'autres), mais sans boucle automatique : c'est l'utilisateur qui relance après correction.
 - Même principe hors contexte agentique : le **LLM-as-judge** (section 5) utilise aussi un modèle évaluateur distinct pour noter la sortie d'un autre.
 
 ### Planning
 
 Décomposer un objectif de haut niveau en sous-tâches, séquentielles ou parallèles, **avant** de commencer à exécuter - plutôt que d'improviser au fil de l'eau.
 
-- Dans ce repo : `superpowers:brainstorming` (clarifier l'intention avant de coder), puis `superpowers:writing-plans` (rédiger un plan d'implémentation détaillé) et `superpowers:executing-plans` (l'exécuter avec des points de contrôle) forment ensemble un pipeline de planning complet.
+- Dans ce repo : `/prep` (clarifier le besoin et les angles morts, écrire `SPEC.md`), puis `/prep-check` (vérifier que rien ne manque) et le mode plan de Claude Code (plan détaillé, validé avant d'écrire le code) forment ensemble un pipeline de planning complet.
 
 > Ces patterns ne s'excluent pas - un système réel les combine. Claude Code, par exemple, exécute une boucle ReAct de base, applique Reflection en fin de tâche (vérification), et bascule en Orchestrator-Workers dès qu'il lance des subagents pour une recherche volumineuse.
 

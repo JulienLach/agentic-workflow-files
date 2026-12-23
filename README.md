@@ -52,7 +52,7 @@ agentic-workflow-files/
 ├── .claude/                         ← backup de ~/.claude/ (scope utilisateur Claude Code)
 │   ├── AGENTS.md                    ← Guidelines de dev communes à tous les projets (stack, conventions, sécurité, git)
 │   ├── CLAUDE.md                    ← Import `@AGENTS.md`
-│   ├── settings.json                ← Permissions MCP (Context7) + plugins activés (Context7, Playwright, Superpowers, Usage Pulse, Obsidian skills)
+│   ├── settings.json                ← Permissions MCP (Context7) + plugins activés (Context7, Playwright, Usage Pulse, Obsidian skills)
 │   ├── agents/
 │   │   ├── obsidian-expert.md       ← Agent custom : expertise Obsidian (notes, plugins, templates)
 │   │   └── deep-review.md           ← Agent orchestrateur : revue de code en 3 passes parallèles (sécu/perf/tests)
@@ -136,25 +136,6 @@ Pour ce que sont ces mécanismes conceptuellement, voir [`CONCEPTS-IA.md`](./CON
 ---
 
 ### Plugins
-
-#### Superpowers
-
-Skills couvrant tout le cycle de dev, maintenus par Jesse Vincent.
-
-```bash
-claude plugin install superpowers@claude-plugins-official
-```
-
-| Skill                              | Description                                                |
-| ---------------------------------- | ---------------------------------------------------------- |
-| `/superpowers:brainstorming`       | Clarifier le besoin avant de coder                         |
-| `/superpowers:executing-plans`     | Implémenter un plan, avec des points de contrôle           |
-| `/superpowers:systematic-debugging` | Déboguer méthodiquement, en cherchant la cause avant de corriger |
-| `/superpowers:writing-skills`      | Créer, modifier et vérifier des skills                     |
-
-> Déclenchement auto : le skill méta `using-superpowers` (hook `SessionStart`) active `systematic-debugging` sans commande explicite dès qu'un bug/test cassé apparaît - à ne pas confondre avec le skill `/debug` de ce repo, complémentaire.
-
----
 
 #### Playwright
 

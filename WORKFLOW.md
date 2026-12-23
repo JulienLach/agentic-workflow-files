@@ -35,7 +35,7 @@ flowchart TD
         subgraph HUB["Claude Code, harnais principal"]
             direction TB
             CONTEXTE["AGENTS.md global + projet<br/>context window"]
-            PLUGINS["Plugins<br/>Context7, Superpowers, Obsidian skills, Playwright"]
+            PLUGINS["Plugins<br/>Context7, Obsidian skills, Playwright"]
             CANVAS["Étape 0 : schémas<br/>canvas Obsidian, Mermaid, draw.io"]
             SKILLS["Skills<br/>/prep, /prep-check, /stack-review, /debug, /veille-cve..."]
             SUBAGENTS["Agents<br/>Plan, obsidian-expert, deep-review"]
@@ -181,7 +181,7 @@ Les harnais lancés dans Orca :
 Une fois la tâche identifiée et lancée dans Orca, tout se joue dans Claude Code, qui combine quatre briques :
 
 - **Fichiers de contexte** (`AGENTS.md` global + `AGENTS.md` du projet) → chargés automatiquement dans la **context window** de la session, avant toute implémentation. La config globale (`~/.claude/` : `AGENTS.md`, skills, agents) est sauvegardée dans ce repo, cloné une fois par machine.
-- **Plugins** → `Context7` (doc à jour des librairies), **Superpowers** (skills de méthode : brainstorming, plans, TDD, debug systématique), `Obsidian skills` (lecture/écriture du vault, voir Vue d'ensemble) et **Playwright** (MCP, navigateur headless scriptable - voir étape 4 pour la vérification des changements UI).
+- **Plugins** → `Context7` (doc à jour des librairies), `Obsidian skills` (lecture/écriture du vault, voir Vue d'ensemble) et **Playwright** (MCP, navigateur headless scriptable - voir étape 4 pour la vérification des changements UI).
 - **Skills** (`.claude/skills/<nom>/SKILL.md`) → invoqués à la demande selon le besoin, liste complète dans [Skills disponibles du `README.md`](./README.md#skills-disponibles). Le skill de revue de ce repo est `/stack-review` - à ne pas confondre avec `/code-review`, le skill **natif** de Claude Code (revue de diff générique, voir plus bas). Côté veille : `/veille-cve` (failles de la stack) et `/ai-news` (actualité IA).
 
 - **Agents personnalisés** (`.claude/agents/*.md`) → subagents avec instructions et outils dédiés, invocables via l'outil `Agent` ou automatiquement selon leur description :
@@ -301,7 +301,7 @@ Ne pas oublier cette dernière étape - c'est elle qui garde le vault Obsidian c
 | 0     | Claude Code (canvas, Mermaid, draw.io) | Schéma de la fonctionnalité ou de l'architecture : canvas pour concevoir, Mermaid dans `docs/` pour documenter, draw.io pour les classes |
 | 1     | Réunion → Vault Obsidian     | Capturer les notes (`obsidian create`), en extraire des tâches sous le bon sous-titre                 |
 | 2     | Vault Obsidian               | Repérer une tâche `- [ ]` dans le sprint courant                                                        |
-| 3     | Orca → Claude Code           | Lancer la tâche dans Orca (un worktree par agent) ; dans Claude Code : contexte (`AGENTS.md`), plugins (Context7, Superpowers, Obsidian skills), skills et agents selon le besoin |
+| 3     | Orca → Claude Code           | Lancer la tâche dans Orca (un worktree par agent) ; dans Claude Code : contexte (`AGENTS.md`), plugins (Context7, Obsidian skills), skills et agents selon le besoin |
 | 4     | Repo de code                 | Préparer si complexe (`/prep`→`/prep-check`→plan), créer une branche, implémenter, tester                |
 | 5     | Repo de code                 | Commit (manuel ou via prompt Claude, Conventional Commits, anglais, sans `Co-Authored-By`) + push       |
 | 6     | GitHub (`gh` CLI)            | `gh pr create`                                                                                          |
