@@ -19,6 +19,7 @@ Objectif : la doc dit ce que le code fait **aujourd'hui**. Une doc périmée est
 
 - Si une cible est donnée (fichier, module, feature), s'y tenir.
 - Sinon, partir de ce qui a changé sur la branche courante par rapport à sa branche de base (`develop` ou `main`), modifications non commitées comprises : `git log`, `git diff --stat`, puis lecture des fichiers concernés.
+- Si la branche a trop d'avance pour tout lire (plusieurs dizaines de commits), partir du dernier commit de doc (`git log -- docs README.md`) et annoncer le périmètre retenu.
 - Sur la branche principale sans modification en cours, demander la cible plutôt que de relire tout le projet.
 
 Lire l'`AGENTS.md` du projet : il peut imposer des règles de doc (quel fichier mettre à jour, quand).
@@ -34,6 +35,14 @@ Lister les fichiers de doc existants, puis chercher dedans (`grep`) les noms mod
 | Route ajoutée, modifiée ou supprimée | Doc d'API si elle existe |
 | Installation, commandes, prérequis | `README.md` |
 | Changement visible par l'utilisateur | `CHANGELOG.md` s'il existe, dans son format |
+| Donnée personnelle collectée, destinataire, sous-traitant, durée de conservation | Registre RGPD s'il existe ; signaler qu'il est à relire, c'est un document légal |
+
+**Chercher aussi ce que le diff ne montre pas.** La doc oubliée est souvent celle que personne n'a rouverte :
+
+- **Valeurs recopiées** : pour chaque prix, limite, durée, version ou valeur par défaut qui a changé, chercher l'**ancienne** valeur dans toute la doc, pas seulement dans le fichier le plus évident.
+- **Sections d'avancement** (« Prochaines étapes », « À venir », « Hors périmètre », « Limites actuelles ») : ce qui y est annoncé est-il livré depuis ?
+- **Documents rarement ouverts** : registre RGPD si une donnée personnelle, un destinataire ou un sous-traitant s'ajoute ; diagrammes (`.drawio`) si une entité s'ajoute ; introductions et listes de modules.
+- **Textes publics dans le code** (page de confidentialité, CGU, aide intégrée) : ne pas les modifier, signaler l'écart.
 
 Un refacto interne sans effet sur ces points ne demande en général **aucune** mise à jour : le dire et s'arrêter là.
 
@@ -54,7 +63,7 @@ Un refacto interne sans effet sur ces points ne demande en général **aucune** 
 
 ## 5. Vérifier
 
-- Chaque chemin, commande, route, variable et table cité existe dans le code (`grep`, `ls`).
+- Chaque chemin, commande, route, variable et table cité existe dans le code (`grep`, `ls`). Dans l'autre sens, les variables d'environnement, tables et routes ajoutées dans le périmètre sont documentées là où le projet les liste.
 - Les commandes sans effet de bord sont lancées. Celles qui touchent la production, des données ou des secrets ne sont **jamais** exécutées : les relire seulement, et les lister comme non testées.
 - Les liens internes et les ancres fonctionnent.
 - `git diff --stat` : ce skill n'a modifié que des fichiers de documentation.
