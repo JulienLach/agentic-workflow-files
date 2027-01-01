@@ -75,7 +75,7 @@ Au scope **utilisateur** (global), Claude Code ne lit que `CLAUDE.md`, pas `AGEN
 
 Au scope **projet**, plus de `CLAUDE.md` : un seul `AGENTS.md` à la racine, lu nativement par Claude Code (v2.1.277+) et partagé avec les autres harnais.
 
-Pour brancher un **nouveau** harnais compatible `AGENTS.md`, copie [`.claude/AGENTS.md`](./.claude/AGENTS.md) dans son dossier de config global (ex. `~/.codex/AGENTS.md`). Après toute modif des guidelines, mets à jour `~/.claude/AGENTS.md` et `.claude/AGENTS.md` de ce repo, puis recopie vers les harnais sans lien vivant. OpenCode passe par un symlink : rien à refaire pour lui.
+Pour brancher un **nouveau** harnais compatible `AGENTS.md`, crée un symlink vers `~/.claude/AGENTS.md` dans son dossier de config global, comme pour OpenCode (`~/.config/opencode/AGENTS.md`) et Codex (`~/.codex/AGENTS.md`) : rien à refaire après une modif des guidelines. Seule la copie de ce repo (`.claude/AGENTS.md`) se met à jour à la main.
 
 ---
 
@@ -103,12 +103,19 @@ mkdir -p ~/.config/opencode
 ln -sf ~/.claude/AGENTS.md ~/.config/opencode/AGENTS.md          # symlink, pas une copie
 cp agentic-workflow-files/.opencode/opencode.json ~/.config/opencode/opencode.json
 
+# Brancher Codex (scope utilisateur) - seulement si Codex CLI est installé
+mkdir -p ~/.codex ~/.agents/skills
+ln -s ~/.claude/AGENTS.md ~/.codex/AGENTS.md
+for skill in agentic-workflow-files/.claude/skills/*/; do        # un symlink par skill, à refaire pour chaque nouveau skill
+  ln -sfn ~/.claude/skills/"$(basename "$skill")" ~/.agents/skills/"$(basename "$skill")"
+done
+
 # Clé API Context7 pour OpenCode (jamais commitée) - dans le fichier de conf de ton shell
 # (~/.zshrc pour zsh, ~/.bashrc pour bash...) :
 #   export CONTEXT7_API_KEY="ctx7sk-..."   # clé depuis https://context7.com/dashboard
 ```
 
-Une fois ça fait, `~/.claude/AGENTS.md` (guidelines communes) et les skills et agents sont disponibles automatiquement dans **tous** tes projets, sans rien copier dedans. Pour vérifier que la config a bien été prise en compte, lancer `claude` dans un dossier quelconque et taper `/context` : la liste des **Memory files** doit inclure `~/.claude/CLAUDE.md` (qui importe `AGENTS.md`).
+Une fois ça fait, `~/.claude/AGENTS.md` (guidelines communes) et les skills et agents sont disponibles automatiquement dans **tous** tes projets, sans rien copier dedans. Pour vérifier que la config a bien été prise en compte, lancer `claude` dans un dossier quelconque et taper `/context` : la liste des **Memory files** doit inclure `~/.claude/CLAUDE.md` (qui importe `AGENTS.md`). Pour Codex, `codex debug prompt-input "test"` affiche ce que le modèle reçoit : les guidelines et la liste des skills doivent y figurer.
 
 Context7 s'authentifie différemment selon le harnais. **Claude Code** : le plugin ne lit pas `CONTEXT7_API_KEY`, la connexion se fait dans le navigateur via `/mcp` → Context7. **OpenCode** : la clé est lue via `{env:CONTEXT7_API_KEY}` dans `opencode.json`. Context7 répond aussi sans authentification, mais avec des limites d'usage plus basses.
 
