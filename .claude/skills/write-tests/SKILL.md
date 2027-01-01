@@ -70,6 +70,15 @@ Pour chaque fonction/route testée :
 - **IDOR** : impossibilité d'accéder à une ressource d'un autre contexte
 - **Erreurs** : gestion des erreurs DB, services indisponibles, etc.
 
+## 5. Prouver que les tests servent
+
+- **Lancer** les tests écrits et montrer la sortie : un test jamais exécuté n'est pas livré
+- **Vérifier que chaque test peut échouer.** Code pas encore écrit ou bug à corriger : le voir échouer d'abord. Code existant : casser temporairement la ligne testée (inverser une condition, retirer le filtre `id_tenant`), constater l'échec, puis restaurer le code et vérifier avec `git diff` qu'il ne reste rien. Sur une longue série, le faire au moins pour les cas critiques (autorisation, IDOR, calculs, erreurs)
+- Si un test révèle un bug dans le code, **le signaler** : ne pas ajuster l'assertion pour qu'elle valide le comportement faux
+- Ne jamais désactiver (`skip`), supprimer ou affaiblir un test qui échoue pour faire passer la suite
+- Distinguer les échecs qui existaient déjà de ceux causés par les nouveaux tests
+- Si l'exécution est impossible (code collé dans la conversation, pas de base de test), le dire clairement et donner la commande à lancer
+
 ## Format de réponse
 
 - Expliquer **pourquoi** chaque test est important (ton pédagogique)

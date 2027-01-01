@@ -12,6 +12,7 @@ Procède dans cet ordre strict - ne touche jamais au code sans avoir complété 
 Avant toute modification :
 - Lire et comprendre le code dans son contexte (fichiers liés, appelants, dépendances)
 - Identifier les tests existants qui couvrent ce code (`backend/test/`, composants testés)
+- **Établir l'état de départ** : lancer ces tests avant toute modification et noter ceux qui échouent déjà. Sans ce relevé, impossible de savoir si un échec final vient du refacto
 - Lister les **problèmes concrets** qui justifient le refacto :
   - Duplication (DRY)
   - Fonction trop longue ou trop complexe (> ~20 lignes, trop de responsabilités)
@@ -40,13 +41,15 @@ Attendre validation avant de continuer.
 
 ## 4. Application par étapes
 
+- **Si aucun test ne couvre le code**, commencer par en écrire un qui fige le comportement **actuel**, bizarreries comprises, et vérifier qu'il passe avant le refacto. Si c'est impossible, le dire dans le plan de l'étape 3 : le refacto se fait alors sans filet, à l'utilisateur de décider
 - Appliquer le refacto **une étape à la fois**
-- Après chaque étape significative, vérifier que le code compile (`npm run build`)
+- Après chaque étape significative, vérifier que le code compile (`npm run build`) et relancer les tests concernés
 - Ne jamais mélanger refacto et correction de bug dans le même changement - si un bug est découvert en route, le signaler séparément
 
 ## 5. Vérification finale
 
-- [ ] Les tests existants passent toujours (`npm test`)
+- [ ] Suite complète lancée une fois (`npm test`), sortie montrée : aucun échec de plus qu'à l'état de départ
+- [ ] Aucun test modifié, désactivé (`skip`) ou supprimé pour faire passer la suite. Un test à adapter signale un changement de comportement ou d'interface : le justifier
 - [ ] Pas de régression sur les types TypeScript (`npm run build` sans erreur)
 - [ ] Le comportement observable est identique (même réponses API, même rendu)
 - [ ] Le code est cohérent avec les conventions du projet (nommage, structure)

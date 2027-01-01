@@ -34,17 +34,26 @@ Trace le flux d'exécution selon l'architecture :
   - Requête SQL à tester directement en base
   - Appel API à reproduire dans un client REST (curl, Postman)
 
-## 4. Correction
+## 4. Reproduire avant de corriger
+
+- Écris un test qui **échoue à cause du bug**, et lance-le : il doit échouer pour la bonne raison (le symptôme décrit, pas une erreur d'import ou de configuration)
+- Si un test n'est pas adapté (configuration, infrastructure, affichage), utilise une autre reproduction répétable : requête `curl`, requête SQL, parcours dans le navigateur
+- Si le bug n'est pas reproductible, dis-le et n'annonce pas de correction certaine : ajoute de quoi l'observer (log ciblé) ou demande ce qui manque
+
+Pourquoi : un test écrit après la correction passe du premier coup, donc il ne prouve pas qu'il aurait détecté le bug.
+
+## 5. Correction
 
 - Propose la **correction minimale** qui résout le problème sans effet de bord
 - Explique **pourquoi** ça corrige le bug (ton pédagogique - comprendre, pas juste corriger)
 - Si la correction touche des données ou une migration SQL, signaler clairement le risque et prévoir un rollback
-- Ne pas refactorer du code hors du périmètre du bug
+- Ne pas refactorer du code hors du périmètre du bug : un défaut voisin se signale, il ne se corrige pas au passage
+- Ne pas masquer le symptôme (`try/catch` qui avale l'erreur, valeur de repli silencieuse)
+- Relance la reproduction de l'étape 4 : elle doit maintenant passer. Lance ensuite la suite complète une fois, et montre la sortie
 
-## 5. Prévention
+## 6. Prévention
 
-- Ce bug aurait-il pu être détecté par un test automatisé ?
-- Si oui, suggère le test à écrire (unitaire ou intégration) pour éviter la régression
+- Garde le test de l'étape 4 dans la suite : c'est lui qui empêche la régression. S'il n'y en a pas, explique pourquoi
 - Identifie si c'est un pattern récurrent à surveiller ailleurs dans le projet
 
 ## Format de réponse
