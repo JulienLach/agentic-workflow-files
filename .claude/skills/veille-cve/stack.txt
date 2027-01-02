@@ -49,6 +49,8 @@ npm:dotenv
 npm:archiver
 npm:@modelcontextprotocol/sdk
 npm:pele
+npm:read-excel-file
+npm:write-excel-file
 
 # Frontend
 npm:react
@@ -60,6 +62,9 @@ npm:react-chartjs-2
 npm:chart.js
 npm:lucide-react
 npm:qrcode.react
+npm:i18next
+npm:i18next-browser-languagedetector
+npm:react-i18next
 npm:pdf-lib
 npm:vite
 npm:@vitejs/plugin-react

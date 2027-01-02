@@ -44,7 +44,7 @@ Avant de coder, clarifie :
 - Protection IDOR sur toutes les opérations par ID : valider `id_context` directement en SQL (retourner 404 si mismatch)
 
 ### `backend/server.ts`
-- Enregistrer la nouvelle route : `app.use('/entity-name', entityNameRouter)`
+- Enregistrer la nouvelle route : `app.use('/entity-name', authenticateToken, entityNameRouter)` (sans `authenticateToken` seulement si la route est volontairement publique)
 
 ## 4. Frontend - dans cet ordre
 
