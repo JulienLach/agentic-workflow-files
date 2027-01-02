@@ -1,6 +1,6 @@
 # agentic-workflow-files
 
-Kit de développement agentique pour Claude Code et OpenCode, conçu pour les projets **TypeScript / Node.js / React / PostgreSQL**.
+Kit de développement agentique pour Claude Code, OpenCode et Codex, conçu pour les projets **TypeScript / Node.js / React / PostgreSQL**.
 
 Ce repo est la **sauvegarde versionnée** de la config en scope utilisateur de plusieurs harnais (`~/.claude/`, `~/.config/opencode/`) - guidelines de dev communes (`AGENTS.md`), skills, agents. La vraie source de vérité vit dans ces dossiers globaux ; ce repo sert à versionner/cloner cette config sur d'autres machines, aucun projet n'en dépend. Seule exception : une session Claude Code ouverte **dans ce repo** charge son `.claude/` comme config de projet, donc les guidelines y sont lues deux fois. Voir [`STRUCTURE-AGNOSTIQUE.md`](./STRUCTURE-AGNOSTIQUE.md) pour le schéma complet.
 
