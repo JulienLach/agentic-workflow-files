@@ -182,7 +182,7 @@ Une fois la tâche identifiée et lancée dans Orca, tout se joue dans Claude Co
 
 - **Fichiers de contexte** (`AGENTS.md` global + `AGENTS.md` du projet) → chargés automatiquement dans la **context window** de la session, avant toute implémentation. La config globale (`~/.claude/` : `AGENTS.md`, skills, agents) est sauvegardée dans ce repo, cloné une fois par machine.
 - **Plugins** → `Context7` (doc à jour des librairies), `Obsidian skills` (lecture/écriture du vault, voir Vue d'ensemble) et **Playwright** (MCP, navigateur headless scriptable - voir étape 4 pour la vérification des changements UI).
-- **Skills** (`.claude/skills/<nom>/SKILL.md`) → invoqués à la demande selon le besoin, liste complète dans [Skills disponibles du `README.md`](./README.md#skills-disponibles). La revue de code passe par `/code-review`, le skill **natif** de Claude Code (voir étape 7) ; `/security-audit` couvre le code sensible et `/update-docs` la documentation du projet. Côté veille : `/veille-cve` (failles de la stack) et `/ai-news` (actualité IA).
+- **Skills** (`.claude/skills/<nom>/SKILL.md`) → invoqués à la demande selon le besoin, liste complète dans [Skills disponibles du `README.md`](./README.md#skills-disponibles). La revue de code passe par `/code-review`, le skill **natif** de Claude Code (voir étape 7) ; `/security-audit` couvre le code sensible et `/update-docs` la documentation du projet. Côté veille : `/veille-cve` (failles de la stack) et `/ai-news` (actualité IA). Côté maintenance : `/dependabot` (mises à jour de dépendances, voir étape 7).
 
 - **Agents personnalisés** (`.claude/agents/*.md`) → subagents avec instructions et outils dédiés, invocables via l'outil `Agent` ou automatiquement selon leur description :
     - `Plan` - agent intégré à Claude Code pour concevoir des plans d'implémentation.
@@ -201,6 +201,8 @@ Le contexte se remplit vite (chaque fichier lu, chaque commande exécutée) et l
 - **Après 2 corrections ratées sur le même point, `/clear` plutôt qu'insister.** Une session avec des tentatives échouées accumulées performe moins bien qu'une session neuve avec un prompt initial qui intègre ce qu'on vient d'apprendre.
 - **Subagents pour la recherche/exploration et les tâches complexes**, pas seulement pour la revue (`/code-review`). « Utilise un subagent pour investiguer comment X gère Y » garde les dizaines de fichiers lus hors du contexte principal, qui reste focalisé sur l'implémentation.
 - **`/compact <instructions>`** pour un compactage ciblé (ex. `/compact garde la liste des fichiers modifiés et les commandes de test`) plutôt que de laisser l'auto-compaction générique décider seule sur une tâche longue.
+- **`/effort` selon la tâche.** Rester sur `medium`, la valeur par défaut d'Opus 5.6 et Sonnet 5.6. Descendre à `low` pour une tâche mécanique, monter à `high` seulement si le résultat ne suffit pas sur un problème difficile.
+- **`/doctor prompt-audit` de temps en temps**, surtout après un changement de modèle : il repère dans les `AGENTS.md`, skills et agents les consignes périmées ou contradictoires, et propose des corrections sans rien modifier tant qu'on ne le demande pas.
 
 ---
 
@@ -274,6 +276,12 @@ Pas de reviewer tiers humain sur ce workflow : **c'est le développeur qui fait 
     ```bash
     gh pr merge --squash   # ou la stratégie de merge retenue pour le repo
     ```
+
+### Cas particulier : les PR Dependabot
+
+Ces PR ne viennent pas d'une tâche du sprint : Dependabot les ouvre tout seul pour mettre à jour les dépendances. Les traiter avec `/dependabot` (ou `/dependabot all` pour tous les repos) plutôt que de les merger une par une sur GitHub : une CI verte a testé chaque PR seule, jamais leur combinaison.
+
+Le skill contrôle la sécurité de chaque mise à jour, les fusionne en local dans le bon ordre avec des tests entre chaque, puis résume les breaking changes. Il ne pousse rien sans accord.
 
 ---
 

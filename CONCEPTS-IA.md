@@ -4,7 +4,7 @@ Un document de référence pour comprendre le vocabulaire, les concepts et les o
 
 Chaque section combine **le concept** et **des outils concrets** qui l'illustrent, pour ancrer la théorie dans des choses que tu utilises déjà (notamment via ce repo).
 
-> **Document vivant.** Le domaine évolue vite (nouveaux modèles, évolutions de MCP, nouveaux patterns, nouveaux outils) - ce fichier peut devenir obsolète en quelques mois. À relire et mettre à jour périodiquement plutôt qu'à considérer comme figé. Dernière vérification de fraîcheur : 20 décembre 2026.
+> **Document vivant.** Le domaine évolue vite (nouveaux modèles, évolutions de MCP, nouveaux patterns, nouveaux outils) - ce fichier peut devenir obsolète en quelques mois. À relire et mettre à jour périodiquement plutôt qu'à considérer comme figé. Dernière vérification de fraîcheur : 2 janvier 2027.
 
 ---
 
@@ -347,7 +347,7 @@ Les noms qui reviennent tout le temps dès qu'on parle d'IA locale. Les versions
 | --- | --- | --- |
 | **Qwen** | Alibaba (Chine) | La famille la plus utilisée en local : toutes les tailles, du petit modèle qui tourne sur un portable au gros MoE. Très bonne en code. Le choix par défaut pour commencer. Dernière génération : Qwen4 (premier modèle ouvert : 35B-A3B, Apache 2.0) |
 | **Gemma** | Google | Petits et moyens modèles, pensés pour tourner sur un GPU grand public. La version open-weights de la technologie Gemini |
-| **Muse** | Meta | Le successeur de Llama. Muse Glimmer (30B, Apache 2.0) est pensé pour le local ; Muse Spark Open (816B, licence maison) est un géant pour serveurs |
+| **Muse** | Meta | Le successeur de Llama. Muse Glimmer 1.5 (30B, Apache 2.0, décembre 2026) est pensé pour le local ; Muse Spark Open (816B, licence maison) est un géant pour serveurs |
 | **Llama** | Meta | La famille historique qui a lancé l'open-weights en 2023. Encore très citée, mais sans nouveau modèle depuis Llama 4 (avril 2025) |
 | **Mistral** | Mistral AI (France) | L'acteur européen, pertinent pour la souveraineté des données. Des petits modèles (Ministral) jusqu'au géant Mistral Large 4 (1 000 milliards de paramètres) ; Mistral 5 est en preview. Les plus récents ont une licence maison, plus Apache 2.0 |
 | **gpt-oss** | OpenAI | Les modèles open-weights d'OpenAI (20B et 120B, Apache 2.0), à côté de GPT qui reste propriétaire. Sans successeur depuis août 2025, mais toujours très utilisés |
@@ -402,7 +402,7 @@ Avant de choisir un modèle, on s'appuie sur des **benchmarks** - des jeux de te
 
 Les modèles actuels peuvent "réfléchir" avant de répondre - générer une chaîne de raisonnement interne, explorer plusieurs pistes, puis produire la réponse finale. Ça améliore nettement les résultats sur les tâches complexes (maths, debug difficile, architecture), au prix d'une latence et d'un coût plus élevés.
 
-Chez Anthropic, c'est l'**adaptive thinking** : le modèle décide lui-même quand réfléchir et combien. Sur les modèles les plus récents (Opus 5.5, Fable 5.2), il ne peut plus être désactivé, et l'ancien budget fixe de tokens de réflexion (`budget_tokens`) est supprimé. Le seul réglage est le paramètre `effort` (`low`, `medium`, `high`, `xhigh`, `max`) : `low` pour les tâches simples ou les subagents, `high` et au-delà pour le code et les tâches agentiques longues. La question n'est donc plus "avec ou sans raisonnement", mais "quel niveau d'effort pour cette tâche".
+Chez Anthropic, c'est l'**adaptive thinking** : le modèle décide lui-même quand réfléchir et combien. Sur les modèles les plus récents (Opus 5.6, Sonnet 5.6, Fable 5.2), il ne peut plus être désactivé, et l'ancien budget fixe de tokens de réflexion (`budget_tokens`) est supprimé. Le seul réglage est le paramètre `effort` (`low`, `medium`, `high`, `xhigh`, `max`) : sur Opus 5.6 et Sonnet 5.6, partir de `medium`, leur valeur par défaut, y compris pour le code. Descendre à `low` pour les tâches simples ou les subagents, et ne monter à `high` ou plus que si le résultat est insuffisant sur une tâche difficile : un effort plus élevé coûte plus de temps et de tokens. La question n'est donc plus "avec ou sans raisonnement", mais "quel niveau d'effort pour cette tâche".
 
 ### Modèles de décision (System One)
 
@@ -471,7 +471,7 @@ Au-delà du contexte bien géré, quelques techniques reviennent, à mesurer sur
 - **Déléguer les décisions fermées** à un modèle de décision (section 5) plutôt qu'à un LLM.
 - **Charger à la demande** : l'agent ne voit d'abord que le nom et la description des skills et des outils, et ne charge le détail que s'il en a besoin.
 - **Filtrer les sorties d'outils** avant qu'elles n'entrent dans le contexte, pour ne garder que ce qui sert à la tâche.
-- **Faire appeler les outils par du code** (*programmatic tool calling*) : l'agent écrit un script qui enchaîne les appels d'outils et ne récupère que le résultat final, sans que les résultats intermédiaires passent par son contexte. Le "Code Mode" de Claude Code applique ce principe.
+- **Faire appeler les outils par du code** (*programmatic tool calling*) : l'agent écrit un script qui enchaîne les appels d'outils et ne récupère que le résultat final, sans que les résultats intermédiaires passent par son contexte.
 - **Écrire des prompts courts mais cadrés** : une demande brève suffit souvent si les critères de réussite sont clairs.
 - **Imposer un style télégraphique** à l'agent, comme le fait le plugin Caveman. Cela réduit la sortie, mais une simplification trop forte peut faire perdre des détails.
 - **Minifier le code envoyé** : [une étude de la TU Wien](https://arxiv.org/pdf/2606.01326) mesure 42 % de tokens d'entrée en moins, mais 12 points de résolution de tâches en moins. Toute économie a un coût en qualité, à vérifier.

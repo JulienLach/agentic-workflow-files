@@ -44,7 +44,7 @@ Node.js/Express/TypeScript/PostgreSQL + React/Vite, monorepo `backend/`+`fronten
 agentic-workflow-files/
 ├── WORKFLOW.md                      ← Workflow bout-en-bout : Sprint Obsidian → Code → PR GitHub
 ├── CONCEPTS-IA.md                   ← Glossaire et concepts IA (harnais, modèles, tokens, RAG...)
-├── STRUCTURE-AGNOSTIQUE.md          ← Schéma de la centralisation Claude Code / OpenCode
+├── STRUCTURE-AGNOSTIQUE.md          ← Schéma de la centralisation Claude Code / OpenCode / Codex
 ├── TEST-MODELES.md                  ← Cheat-sheet : tester un nouveau modèle open-weight via OpenRouter + OpenCode
 ├── design/
 │   ├── design.md                    ← Charte graphique (Brand Guide) à remplir pour le client
@@ -107,7 +107,7 @@ cp agentic-workflow-files/.opencode/opencode.json ~/.config/opencode/opencode.js
 
 # Brancher Codex (scope utilisateur) - seulement si Codex CLI est installé
 mkdir -p ~/.codex ~/.agents/skills
-ln -s ~/.claude/AGENTS.md ~/.codex/AGENTS.md
+ln -sf ~/.claude/AGENTS.md ~/.codex/AGENTS.md
 for skill in agentic-workflow-files/.claude/skills/*/; do        # un symlink par skill, à refaire pour chaque nouveau skill
   ln -sfn ~/.claude/skills/"$(basename "$skill")" ~/.agents/skills/"$(basename "$skill")"
 done
