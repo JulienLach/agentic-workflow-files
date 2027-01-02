@@ -28,6 +28,7 @@ Ce repo est la **sauvegarde versionnée** de la config en scope utilisateur de p
     - [Évaluer un skill (`claude plugin eval`)](#évaluer-un-skill-claude-plugin-eval)
 - [Concepts IA - glossaire et fondamentaux](#concepts-ia---glossaire-et-fondamentaux)
 - [Atelier - tester un nouveau modèle open-weight](#atelier---tester-un-nouveau-modèle-open-weight)
+- [Licence](#licence)
 
 ---
 
@@ -360,3 +361,9 @@ Voir [`CONCEPTS-IA.md`](./CONCEPTS-IA.md) : glossaire LLM/agents IA (harnais, to
 ## Atelier - tester un nouveau modèle open-weight
 
 Voir [`TEST-MODELES.md`](./TEST-MODELES.md) : méthode rapide pour tester un modèle open-weight qui vient de sortir (Kimi, Qwen, DeepSeek, GLM...) avec OpenCode comme harnais - via OpenRouter (cloud, sans GPU) ou Ollama (local, avec GPU).
+
+---
+
+## Licence
+
+[MIT](LICENSE)
