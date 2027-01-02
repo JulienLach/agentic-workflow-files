@@ -36,6 +36,7 @@ Chaque section combine **le concept** et **des outils concrets** qui l'illustren
    - [Orchestrator-Workers](#orchestrator-workers)
    - [Reflection et Evaluator-Optimizer](#reflection-et-evaluator-optimizer)
    - [Planning](#planning)
+   - [De la boucle à la software factory](#de-la-boucle-à-la-software-factory)
 4. [Endpoints](#4-endpoints)
    - [C'est quoi un endpoint](#cest-quoi-un-endpoint)
    - [Exemple concret : exposer une app métier comme endpoint MCP](#exemple-concret--exposer-une-app-métier-comme-endpoint-mcp)
@@ -233,6 +234,7 @@ Le **prompt injection** est le risque de sécurité spécifique aux LLM agentiqu
 - C'est un risque différent d'une faille de code classique : il n'y a pas de bug technique à corriger, c'est le fonctionnement même du modèle - traiter tout texte reçu comme un contexte à prendre en compte - qui est exploité.
 - Particulièrement pertinent dès qu'un agent a **accès à des outils avec effets de bord** (écrire des fichiers, exécuter des commandes, appeler des APIs) et qu'il traite du contenu non fiable (recherche web, contenu d'un endpoint MCP tiers, résultat d'une app externe).
 - Mitigations courantes : demander confirmation à l'utilisateur avant une action sensible (c'est ce que font les permissions de Claude Code), isoler les outils à risque, ne jamais faire confiance implicitement à du texte venant d'une source externe, signaler explicitement à l'utilisateur tout contenu qui ressemble à une tentative d'injection plutôt que de l'exécuter silencieusement.
+- **Lethal trifecta** (Simon Willison) : le vol de données devient possible quand un même agent cumule **trois capacités** : accès à des données privées, lecture de contenu non fiable, moyen d'envoyer quelque chose vers l'extérieur. Ex. : un agent qui lit tes emails et peut appeler une URL, à qui un email piégé demande d'y envoyer tes données. Aucun filtre n'étant fiable à 100 %, la parade est de retirer au moins une des trois. À vérifier à chaque MCP ajouté, car c'est souvent la combinaison de plusieurs outils qui complète le trio.
 - À ne pas confondre avec le **jailbreak** : le jailbreak cherche à contourner les garde-fous du modèle via le prompt de l'utilisateur lui-même ; le prompt injection vient d'une **source de données tierce**, pas de la personne qui pilote l'agent.
 
 ---
@@ -295,6 +297,49 @@ Décomposer un objectif de haut niveau en sous-tâches, séquentielles ou parall
 - Dans ce repo : `/prep` (clarifier le besoin et les angles morts, écrire `SPEC.md`), puis `/prep-check` (vérifier que rien ne manque) et le mode plan de Claude Code (plan détaillé, validé avant d'écrire le code) forment ensemble un pipeline de planning complet.
 
 > Ces patterns ne s'excluent pas - un système réel les combine. Claude Code, par exemple, exécute une boucle ReAct de base, applique Reflection en fin de tâche (vérification), et bascule en Orchestrator-Workers dès qu'il lance des subagents pour une recherche volumineuse.
+
+### De la boucle à la software factory
+
+Les patterns ci-dessus organisent le travail **d'un agent sur une tâche**. L'étape suivante consiste à faire tourner ce travail sans écrire chaque prompt soi-même. Trois étages s'empilent :
+
+| Étage | C'est quoi | Le rôle du dev |
+| --- | --- | --- |
+| **Boucle** (loop engineering) | Un agent agit, vérifie et recommence jusqu'à une condition d'arrêt | Définir ce que « terminé » veut dire |
+| **Harnais** (harness engineering) | L'environnement de la boucle : outils, règles, permissions, mémoire, contrôles | Construire les garde-fous |
+| **Software factory** | Plusieurs boucles en parallèle, alimentées par une file de tâches et filtrées par une revue avant la prod | Choisir quoi construire, et juger ce qui sort |
+
+**Loop engineering** : au lieu de relancer l'agent à la main, on conçoit la boucle qui le relance. Dans Claude Code :
+
+- `/goal` continue jusqu'à ce qu'une condition soit remplie. Un modèle séparé la vérifie : celui qui a écrit le code ne se note pas lui-même (cf. Evaluator-Optimizer). Ex. : `/goal tous les tests de backend/test/auth passent et le lint est propre, arrête après 5 essais`.
+- `/loop` relance un prompt à intervalle régulier, tant que la machine est allumée. Ex. : `/loop 5m vérifie la CI de ma PR et corrige si elle échoue`. `/schedule` fait la même chose dans le cloud.
+- La condition d'arrêt doit être **mesurable** (tests, lint, score) et le nombre d'essais **plafonné**. Avec « améliore le code », la boucle tourne sans savoir quand s'arrêter, et consomme des tokens.
+
+**Harness engineering** : quand l'agent se trompe, corriger aussi l'environnement (une règle, un hook, un test), pas seulement le résultat, pour que l'erreur ne revienne pas. Dans ce repo : `AGENTS.md`, les skills et les hooks jouent ce rôle.
+
+**Software factory** : la chaîne complète, où la prod alimente à son tour la file de tâches.
+
+```mermaid
+flowchart LR
+    A[Specs, bugs, demandes] --> B[File de tâches]
+    B --> C[Agents dans leur harnais]
+    C --> D[Contrôles auto : tests, lint, sécurité]
+    D -->|échec| C
+    D --> E{Revue}
+    E -->|refus| C
+    E -->|accord| F[Déploiement]
+    F --> G[Monitoring]
+    G --> B
+```
+
+Elle existe en deux versions, qui diffèrent surtout par la case « Revue » :
+
+- **Light (ou lit) factory** : un humain lit avant la mise en prod, et intervient surtout **en amont**, sur la spec et l'architecture. Relire un plan de 200 lignes coûte moins cher que relire 2 000 lignes de code.
+- **Dark factory** : le code part en prod sans qu'un humain l'ait lu, vérifié seulement par des machines. Exemple connu : StrongDM, où les humains écrivent des specs et des scénarios de test, souvent rangés hors du code pour que l'agent ne puisse pas les adapter à son résultat.
+
+**La limite n'est plus d'écrire le code, mais de le vérifier.** On ne donne à une boucle que l'autonomie qu'on sait contrôler à bas coût et de façon fiable. Une correction de lint peut tourner seule ; l'auth, la facturation ou une API publique gardent une relecture humaine. Sinon s'installe la **dette de compréhension** : les tests restent verts, mais plus personne ne comprend le code.
+
+- Dans ce repo : le workflow a les briques d'une light factory (`/prep` → plan → code → tests → revue → PR), mais c'est toi qui lances chaque étape. `/dependabot` s'en approche le plus : il traite une file de PR, teste entre chaque fusion, et attend ton accord avant de pousser.
+- Pour aller plus loin : [Software Factories, Light and Dark](https://addyosmani.com/blog/software-factories/) (Addy Osmani), [Getting started with loops](https://www.claude.com/blog/getting-started-with-loops) (Anthropic), [StrongDM Software Factory](https://factory.strongdm.ai/).
 
 ---
 
@@ -649,8 +694,12 @@ Au-delà des concepts, quelques sites reviennent en permanence dès qu'on travai
 | **Temperature / top-p** | Paramètres qui contrôlent le degré d'aléatoire/créativité de la génération. Toujours courants en local, mais refusés par l'API Claude depuis la version `2026-10-21` |
 | **Harnais** | Logiciel qui entoure un LLM pour lui donner des outils, une mémoire et une boucle d'exécution |
 | **Harness engineering** | Conception de ce qui encadre un agent de code : règles, outils, garde-fous et vérifications automatiques |
+| **Loop engineering** | Concevoir la boucle qui relance l'agent jusqu'à une condition d'arrêt vérifiable (`/goal`, `/loop`), au lieu de le prompter tour par tour |
+| **Software factory** | Chaîne où plusieurs boucles d'agents traitent une file de tâches jusqu'à la prod. *Light* : un humain relit ; *dark* : personne ne lit le code |
+| **Dette de compréhension** | Écart entre la quantité de code qui existe et ce que les humains en comprennent encore |
 | **Agent** | Système qui exécute une tâche de façon autonome via une boucle observer/agir |
 | **Agentic engineering** | Développement logiciel piloté avec des agents de code, en gardant les exigences d'ingénierie : architecture, tests, revue. S'oppose au simple usage ponctuel de l'autocomplétion |
+| **Vibe coding** | Laisser l'IA écrire le code et l'accepter sans vraiment le lire. Acceptable pour un prototype jetable, risqué en prod ; l'inverse de l'agentic engineering |
 | **Spec-driven development** | Méthode où une spec détaillée et testable précède le code, puis pilote les agents dans une boucle spec, génération, tests, correction |
 | **Modèle de décision / System One** | Modèle qui répond à une question fermée par une valeur typée et une probabilité, sans générer de texte (ex. Jev) |
 | **Calibration** | Fiabilité d'une probabilité : sur beaucoup de réponses données à 0,8, environ 80 % doivent être justes |
@@ -676,6 +725,7 @@ Au-delà des concepts, quelques sites reviennent en permanence dès qu'on travai
 | **Auto-régressif** | Mode de génération où le modèle prédit un token à la fois, en réutilisant les tokens déjà générés |
 | **Prompt caching** | Mise en cache de la portion stable d'un prompt pour réduire coût et latence sur les requêtes suivantes |
 | **Prompt injection** | Instructions cachées dans du contenu externe (page web, résultat d'outil...) qui tentent de détourner le comportement d'un agent |
+| **Lethal trifecta** | Données privées + contenu non fiable + communication vers l'extérieur : réunis dans un même agent, ils rendent possible le vol de données |
 | **Jailbreak** | Tentative de contourner les garde-fous d'un modèle via le prompt de l'utilisateur lui-même |
 | **Benchmark** | Jeu de tests standardisé qui mesure une capacité précise d'un modèle, pour comparer les modèles entre eux |
 | **LLM-as-judge** | Utiliser un LLM pour évaluer/noter la réponse d'un autre modèle sur une tâche sans réponse unique correcte |
